@@ -10,6 +10,10 @@ local prefix = "ctrl+a>"
 -- Bare ctrl+a for readline. Press prefix twice, get one ctrl+a in the program.
 rex.bind(prefix .. "ctrl+a", "pane.send_key", { key = "ctrl+a" })
 
+-- tmux's ?: show what can come next. The automatic which-key pill waits for a
+-- short pause, so at reflex speed it never appears; this pops it on demand.
+rex.bind(prefix .. "shift+/", "client.key_hints.show")
+
 -- Quick terminal. The shortcut that works from other apps is recorded in
 -- Settings > Interface > Quick Terminal.
 rex.bind("cmd+s", "client.quick_terminal.toggle")
