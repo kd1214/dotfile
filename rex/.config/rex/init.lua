@@ -1,14 +1,15 @@
--- Rex keybinds. Unified tmux-style prefix: ctrl+a.
+-- Rex keybinds. Unified tmux-style prefix: cmd+a (thumb cmd is easy on the
+-- hand; bare ctrl only exists at the keyboard's bottom-left corner).
 -- Rex does not watch this file. Apply with `rex config reload` (or prefix then shift+r).
--- The prefix key never reaches the terminal, so prefix then ctrl+a sends a real
--- ctrl+a through (readline beginning-of-line).
+-- cmd keys never reach the terminal, so readline keeps its own ctrl+a untouched.
+-- cmd+a now starts a sequence, so Rex's Select All moves to cmd+shift+a.
 -- super+i (Ghostty's inspector) has no Rex counterpart.
 -- Appearance is not set here: it lives in the Rex app's Settings.
 
-local prefix = "ctrl+a>"
+local prefix = "cmd+a>"
 
--- Bare ctrl+a for readline. Press prefix twice, get one ctrl+a in the program.
-rex.bind(prefix .. "ctrl+a", "pane.send_key", { key = "ctrl+a" })
+-- Select All used to live on cmd+a; keep it one key away.
+rex.bind("cmd+shift+a", "pane.select_all")
 
 -- tmux's ?: show what can come next. The automatic which-key pill waits for a
 -- short pause, so at reflex speed it never appears; this pops it on demand.
