@@ -53,7 +53,7 @@ eval "$(sheldon source)"
 # Every completion directory joins fpath before the first compinit, so the cache
 # below is the only dump in use. A bare `compinit` would read ~/.zcompdump instead.
 # Regenerate _rex with `rex completion zsh`.
-fpath=(~/.config/zsh/completions ~/.grok/completions/zsh $fpath)
+fpath=(~/.config/zsh/completions $fpath)
 # Use a daily compinit cache: skips full security check on hot starts.
 mkdir -p "${ZSH_COMPDUMP%/*}"
 autoload -Uz compinit
@@ -179,13 +179,5 @@ fi
 # work-only aliases) belongs in ~/.zshrc.local.
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
 
-# bun
-export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
-[[ -s "$BUN_INSTALL/_bun" ]] && source "$BUN_INSTALL/_bun"
-
-# >>> grok installer >>>
-export PATH="$HOME/.grok/bin:$PATH"
-fpath=(~/.grok/completions/zsh $fpath)
-compinit -C -d "$ZSH_COMPDUMP" # same dump as the Completion section above
-# <<< grok installer <<<
+# Node 22 (Homebrew keg-only) — required by Astro 7 / ESLint 10
+export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
