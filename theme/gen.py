@@ -48,6 +48,17 @@ def argb(hex_color, alpha="ff"):
     return f"0x{alpha}{hex_color.lstrip('#')}"
 
 
+def ansi_rgb_fg(hex_color):
+    """#rrggbb -> 38;2;R;G;B (JQ_COLORS truecolor foreground)."""
+    h = hex_color.lstrip("#")
+    return f"38;2;{int(h[0:2], 16)};{int(h[2:4], 16)};{int(h[4:6], 16)}"
+
+
+def rgba(hex_color, alpha="FF"):
+    """#rrggbb -> #RRGGBBAA (Zed theme format)."""
+    return f"#{hex_color.lstrip('#').upper()}{alpha.upper()}"
+
+
 # ── target generators ──────────────────────────────────────────────────
 
 
@@ -146,8 +157,8 @@ unset_main = {{ fg = "{c['bg']}", bg = "{a['red']}", bold = true }}
 unset_alt = {{ fg = "{a['red']}", bg = "{n['700']}" }}
 [filetype]
 rules = [
-    {{ name = "*", fg = "{n['400']}" }},
-    {{ name = "*/", fg = "{a['cyan']}" }},
+    {{ url = "*/", fg = "{a['cyan']}" }},
+    {{ url = "*", fg = "{n['400']}" }},
 ]
 """
 
@@ -174,7 +185,7 @@ disabled = true
 [time]
 style = 'bold {a['blue']}'
 disabled = false
-format = '\\[[[$time]($style)]\\] '
+format = '[ $time ]($style) '
 time_format = '%y/%m/%d'
 [kubernetes]
 disabled = true
@@ -238,11 +249,11 @@ def replace_in_file(path, marker, replacement):
             f.write(new)
 
 
-# ── nvim palette block (regex replace inside colorscheme.lua) ────────
+# ── nvim palette module ──────────────────────────────────────────────
 
 
 def gen_nvim_palette(p):
-    a, s, c, n, h = p["ansi"], p["syntax"], p["core"], p["neutral"], p["headings"]
+    a, s, c, h = p["ansi"], p["syntax"], p["core"], p["headings"]
     entries = [
         ("pink", a["magenta"]),
         ("green", a["green"]),
@@ -251,6 +262,7 @@ def gen_nvim_palette(p):
         ("yellow", a["yellow"]),
         ("orange", s["macro"]),
         ("codeblock", p["ui"]["codeblock"]),
+        ("scrollbar", p["ui"]["scrollbar"]),
         ("red", s["number"]),
         ("comment", s["comment"]),
         ("bg", c["bg"]),
@@ -260,28 +272,370 @@ def gen_nvim_palette(p):
         ("fg", c["fg"]),
         ("selection", c["selection"]),
         ("status", c["status"]),
-        ("h1", h["1"]), ("h2", h["2"]), ("h3", h["3"]),
-        ("h4", h["4"]), ("h5", h["5"]), ("h6", h["6"]),
+        ("h1", h["1"]),
+        ("h2", h["2"]),
+        ("h3", h["3"]),
+        ("h4", h["4"]),
+        ("h5", h["5"]),
+        ("h6", h["6"]),
         ("cursor", c["cursor"]),
         ("heading_fg", h["fg"]),
     ]
-    body = "\n".join(f"\t\t\t\t{name} = \"{val}\"," for name, val in entries)
-    return body.rstrip(",")
+    lines = [
+        "-- GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py",
+        "return {",
+    ]
+    for name, val in entries:
+        lines.append(f'  {name} = "{val}",')
+    lines.append("}")
+    return "\n".join(lines) + "\n"
 
 
-def patch_nvim(p):
-    path = os.path.join(ROOT, "nvim/.config/nvim/lua/sethy/plugins/colorscheme.lua")
-    with open(path) as f:
-        src = f.read()
-    block = gen_nvim_palette(p)
-    import re
-    pattern = r'(local c = \{\n)(.*?)(\n\s*\})'
-    replacement = r'\1' + block.replace("\\", "\\\\") + r'\3'
-    new = re.sub(pattern, replacement, src, count=1, flags=re.DOTALL)
-    if new == src:
-        print("  WARNING: nvim palette block not found or unchanged")
-    with open(path, "w") as f:
-        f.write(new)
+def gen_agy(p):
+    """Generate native Antigravity CLI (agy) JSON theme (23 UI colors + 13 syntax tokens)."""
+    a, s, c, u, n, h = p["ansi"], p["syntax"], p["core"], p["ui"], p["neutral"], p["headings"]
+    d = {
+        "name": "Linkarzu",
+        "base": "dark",
+        "light": False,
+        "paintScreen": False,
+        "cursor": c["cursor"],
+        "colors": {
+            "bg": c["bg"],
+            "fg": c["fg"],
+            "accent": a["green"],
+            "border": u["border"],
+            "userFg": a["cyan"],
+            "agentFg": a["green"],
+            "addFg": a["green"],
+            "addBg": "#0e2e22",
+            "addWordBg": "#164d36",
+            "removeFg": a["red"],
+            "removeBg": "#2e1618",
+            "removeWordBg": "#541f24",
+            "lineNumFg": n["500"],
+            "toolFg": a["blue"],
+            "taskFg": a["magenta"],
+            "errorFg": a["red"],
+            "warningFg": u["warn"],
+            "linkFg": a["cyan"],
+            "mutedFg": n["400"],
+            "dimFg": n["500"],
+            "hoverBg": u["codeblock"],
+            "searchBg": h["1"],
+            "searchActiveBg": h["4"],
+        },
+        "code": {
+            "keyword": s["keyword"],
+            "string": s["string"],
+            "comment": s["comment"],
+            "number": s["number"],
+            "type": s["type"],
+            "func": s["function"],
+            "atom": s["constant"],
+            "variable": s["variable"],
+            "builtin": a["blue"],
+            "operator": s["operator"],
+            "meta": s["macro"],
+            "property": n["300"],
+            "tag": a["blue"],
+        },
+    }
+    return json.dumps(d, indent=2) + "\n"
+
+
+def gen_zsh_theme(p):
+    """Generate Zsh JQ_COLORS and FZF_THEME_OPTS from the active palette."""
+    a, c, u, n = p["ansi"], p["core"], p["ui"], p["neutral"]
+    jq_parts = [
+        ansi_rgb_fg(n["400"]),   # null
+        ansi_rgb_fg(a["red"]),   # false
+        ansi_rgb_fg(a["green"]), # true
+        ansi_rgb_fg(a["red"]),   # numbers
+        ansi_rgb_fg(u["warn"]),  # strings
+        ansi_rgb_fg(a["cyan"]),  # arrays
+        ansi_rgb_fg(c["fg"]),    # objects
+        ansi_rgb_fg(a["blue"]),  # keys
+    ]
+    return f"""{HEADER}# jq colors for `curl -s URL | jq` (null, false, true, numbers, strings, arrays, objects, keys).
+export JQ_COLORS="{":".join(jq_parts)}"
+export FZF_THEME_OPTS="\\
+--color=bg:{c['bg']},bg+:{u['codeblock']},fg:{c['fg']},fg+:{c['fg']},hl:{a['green']},hl+:{a['cyan']} \\
+--color=info:{n['400']},prompt:{a['green']},pointer:{c['cursor']},marker:{a['green']},spinner:{c['cursor']} \\
+--color=header:{a['blue']},border:{u['border']},gutter:{c['bg']},query:{c['fg']},separator:{u['scrollbar']}"
+"""
+
+
+def gen_delta_theme(p):
+    """Generate git-delta palette colors included by git/.gitconfig."""
+    a, u, n = p["ansi"], p["ui"], p["neutral"]
+    return f"""{HEADER}[delta]
+  line-numbers-minus-style = "{a['red']}"
+  line-numbers-plus-style = "{a['green']}"
+  line-numbers-left-style = "{n['500']}"
+  hunk-header-style = "{a['cyan']}" "{u['codeblock']}"
+  hunk-header-decoration-style = "{a['cyan']}" ul
+  file-style = "{a['magenta']}" ul
+  commit-style = "{a['yellow']}" bold
+"""
+
+
+def gen_zed_theme(p):
+    """Generate Zed Linkarzu theme aligned with Neovim's Eldritch/Linkarzu palette."""
+    a, s, c, u, n, h = p["ansi"], p["syntax"], p["core"], p["ui"], p["neutral"], p["headings"]
+    d = {
+        "$schema": "https://zed.dev/schema/themes/v0.2.0.json",
+        "name": "Linkarzu",
+        "author": "GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py",
+        "themes": [
+            {
+                "name": "Linkarzu",
+                "appearance": "dark",
+                "style": {
+                    "border": rgba(u["border"]),
+                    "border.variant": rgba(u["codeblock"]),
+                    "border.focused": rgba(a["green"]),
+                    "border.selected": rgba(a["green"]),
+                    "border.transparent": "#00000000",
+                    "border.disabled": rgba(u["codeblock"]),
+                    "elevated_surface.background": rgba(c["status"]),
+                    "surface.background": rgba(c["bg"]),
+                    "background": rgba(c["bg"]),
+                    "element.background": rgba(u["codeblock"]),
+                    "element.hover": rgba(u["border"]),
+                    "element.active": rgba(u["border"]),
+                    "element.selected": rgba(u["border"]),
+                    "element.disabled": rgba(c["status"]),
+                    "drop_target.background": rgba(a["green"], "66"),
+                    "ghost_element.background": "#00000000",
+                    "ghost_element.hover": "#FFFFFF14",
+                    "ghost_element.active": rgba(u["border"]),
+                    "ghost_element.selected": rgba(u["border"]),
+                    "ghost_element.disabled": rgba(c["status"]),
+                    "text": rgba(c["fg"]),
+                    "text.muted": rgba(s["comment"]),
+                    "text.placeholder": rgba(u["scrollbar"]),
+                    "text.disabled": rgba(u["scrollbar"]),
+                    "text.accent": rgba(a["green"]),
+                    "icon": rgba(c["fg"]),
+                    "icon.muted": rgba(s["comment"]),
+                    "icon.disabled": rgba(u["scrollbar"]),
+                    "icon.placeholder": rgba(s["comment"]),
+                    "icon.accent": rgba(a["green"]),
+                    "status_bar.background": rgba(c["bg"]),
+                    "title_bar.background": rgba(c["bg"]),
+                    "title_bar.inactive_background": rgba(c["bg"]),
+                    "toolbar.background": rgba(c["bg"]),
+                    "tab_bar.background": rgba(c["bg"]),
+                    "tab.inactive_background": rgba(c["bg"]),
+                    "tab.active_background": rgba(c["status"]),
+                    "search.match_background": rgba(u["warn"], "44"),
+                    "search.active_match_background": rgba(a["magenta"], "66"),
+                    "panel.background": rgba(c["bg"]),
+                    "panel.focused_border": rgba(a["green"]),
+                    "pane.focused_border": rgba(a["green"]),
+                    "scrollbar.thumb.background": "#FFFFFF33",
+                    "scrollbar.thumb.hover_background": "#FFFFFF44",
+                    "scrollbar.thumb.border": "#00000000",
+                    "scrollbar.track.background": "#00000000",
+                    "scrollbar.track.border": "#00000000",
+                    "editor.foreground": rgba(c["fg"]),
+                    "editor.background": rgba(c["bg"]),
+                    "editor.gutter.background": rgba(c["bg"]),
+                    "editor.subheader.background": rgba(c["bg"]),
+                    "editor.active_line.background": rgba(c["cursorline"], "55"),
+                    "editor.highlighted_line.background": rgba(u["codeblock"]),
+                    "editor.line_number": rgba(c["selection"]),
+                    "editor.active_line_number": rgba(a["green"]),
+                    "editor.hover_line_number": rgba(c["selection"]),
+                    "editor.invisible": rgba(u["scrollbar"]),
+                    "editor.indent_guide": rgba(u["scrollbar"]),
+                    "editor.indent_guide_active": rgba(a["cyan"]),
+                    "editor.wrap_guide": "#FFFFFF0D",
+                    "editor.active_wrap_guide": "#FFFFFF1A",
+                    "editor.document_highlight.read_background": rgba(a["cyan"], "22"),
+                    "editor.document_highlight.write_background": rgba(c["cursor"], "33"),
+                    "terminal.background": rgba(c["bg"]),
+                    "terminal.foreground": rgba(c["fg"]),
+                    "terminal.bright_foreground": rgba(c["fg"]),
+                    "terminal.dim_foreground": rgba(s["comment"]),
+                    "terminal.ansi.black": rgba(a["black"]),
+                    "terminal.ansi.bright_black": rgba(a["bright_black"]),
+                    "terminal.ansi.dim_black": rgba(u["codeblock"]),
+                    "terminal.ansi.red": rgba(a["red"]),
+                    "terminal.ansi.bright_red": rgba(a["red"]),
+                    "terminal.ansi.dim_red": rgba(a["red"]),
+                    "terminal.ansi.green": rgba(a["green"]),
+                    "terminal.ansi.bright_green": rgba(a["green"]),
+                    "terminal.ansi.dim_green": rgba(a["green"]),
+                    "terminal.ansi.yellow": rgba(a["yellow"]),
+                    "terminal.ansi.bright_yellow": rgba(a["yellow"]),
+                    "terminal.ansi.dim_yellow": rgba(a["yellow"]),
+                    "terminal.ansi.blue": rgba(a["blue"]),
+                    "terminal.ansi.bright_blue": rgba(a["blue"]),
+                    "terminal.ansi.dim_blue": rgba(a["blue"]),
+                    "terminal.ansi.magenta": rgba(a["magenta"]),
+                    "terminal.ansi.bright_magenta": rgba(a["magenta"]),
+                    "terminal.ansi.dim_magenta": rgba(a["magenta"]),
+                    "terminal.ansi.cyan": rgba(a["cyan"]),
+                    "terminal.ansi.bright_cyan": rgba(a["cyan"]),
+                    "terminal.ansi.dim_cyan": rgba(a["cyan"]),
+                    "terminal.ansi.white": rgba(a["white"]),
+                    "terminal.ansi.bright_white": rgba(a["white"]),
+                    "terminal.ansi.dim_white": rgba(s["comment"]),
+                    "link_text.hover": rgba(a["cyan"]),
+                    "version_control.added": rgba(a["green"]),
+                    "version_control.modified": rgba(a["cyan"]),
+                    "version_control.word_added": rgba(a["green"], "33"),
+                    "version_control.word_deleted": rgba(a["red"], "33"),
+                    "version_control.deleted": rgba(a["red"]),
+                    "conflict": rgba(u["warn"]),
+                    "conflict.background": rgba(u["warn"], "1A"),
+                    "conflict.border": rgba(h["5"]),
+                    "created": rgba(a["green"]),
+                    "created.background": rgba(a["green"], "14"),
+                    "created.border": rgba(h["2"]),
+                    "deleted": rgba(a["red"]),
+                    "deleted.background": rgba(a["red"], "14"),
+                    "deleted.border": rgba(h["4"]),
+                    "error": rgba(a["red"]),
+                    "error.background": rgba(a["red"], "1A"),
+                    "error.border": rgba(h["4"]),
+                    "hidden": rgba(u["scrollbar"]),
+                    "hidden.background": rgba(u["scrollbar"], "1A"),
+                    "hidden.border": rgba(u["border"]),
+                    "hint": rgba(a["green"]),
+                    "hint.background": rgba(a["green"], "1A"),
+                    "hint.border": rgba(h["2"]),
+                    "ignored": rgba(u["scrollbar"]),
+                    "ignored.background": rgba(u["scrollbar"], "1A"),
+                    "ignored.border": rgba(u["border"]),
+                    "info": rgba(a["cyan"]),
+                    "info.background": rgba(a["cyan"], "1A"),
+                    "info.border": rgba(h["3"]),
+                    "modified": rgba(a["cyan"]),
+                    "modified.background": rgba(a["cyan"], "1A"),
+                    "modified.border": rgba(h["3"]),
+                    "predictive": rgba(u["scrollbar"]),
+                    "predictive.background": rgba(u["scrollbar"], "1A"),
+                    "predictive.border": rgba(u["border"]),
+                    "renamed": rgba(a["blue"]),
+                    "renamed.background": rgba(a["blue"], "1A"),
+                    "renamed.border": rgba(h["1"]),
+                    "success": rgba(a["green"]),
+                    "success.background": rgba(a["green"], "1A"),
+                    "success.border": rgba(h["2"]),
+                    "unreachable": rgba(s["comment"]),
+                    "unreachable.background": rgba(s["comment"], "1A"),
+                    "unreachable.border": rgba(u["border"]),
+                    "warning": rgba(u["warn"]),
+                    "warning.background": rgba(u["warn"], "1A"),
+                    "warning.border": rgba(h["5"]),
+                    "accents": [
+                        rgba(a["green"]),
+                        rgba(a["cyan"]),
+                        rgba(a["magenta"]),
+                        rgba(a["blue"]),
+                        rgba(u["warn"]),
+                        rgba(a["red"]),
+                        rgba(s["number"]),
+                    ],
+                    "players": [
+                        {
+                            "cursor": rgba(c["cursor"]),
+                            "background": rgba(c["cursor"]),
+                            "selection": rgba(c["selection"], "44"),
+                        },
+                        {
+                            "cursor": rgba(a["green"]),
+                            "background": rgba(a["green"]),
+                            "selection": rgba(a["green"], "3D"),
+                        },
+                        {
+                            "cursor": rgba(a["cyan"]),
+                            "background": rgba(a["cyan"]),
+                            "selection": rgba(a["cyan"], "3D"),
+                        },
+                        {
+                            "cursor": rgba(a["blue"]),
+                            "background": rgba(a["blue"]),
+                            "selection": rgba(a["blue"], "3D"),
+                        },
+                        {
+                            "cursor": rgba(a["magenta"]),
+                            "background": rgba(a["magenta"]),
+                            "selection": rgba(a["magenta"], "3D"),
+                        },
+                        {
+                            "cursor": rgba(a["red"]),
+                            "background": rgba(a["red"]),
+                            "selection": rgba(a["red"], "3D"),
+                        },
+                        {
+                            "cursor": rgba(u["warn"]),
+                            "background": rgba(u["warn"]),
+                            "selection": rgba(u["warn"], "3D"),
+                        },
+                        {
+                            "cursor": rgba(s["number"]),
+                            "background": rgba(s["number"]),
+                            "selection": rgba(s["number"], "3D"),
+                        },
+                    ],
+                    "syntax": {
+                        "attribute": {"color": rgba(a["cyan"])},
+                        "boolean": {"color": rgba(s["constant"])},
+                        "comment": {"color": rgba(s["comment"]), "font_style": "italic"},
+                        "comment.doc": {"color": rgba(s["comment"]), "font_style": "italic"},
+                        "constant": {"color": rgba(s["constant"])},
+                        "constructor": {"color": rgba(s["function"])},
+                        "embedded": {"color": rgba(a["magenta"])},
+                        "emphasis": {"color": rgba(c["fg"]), "font_style": "italic"},
+                        "emphasis.strong": {"color": rgba(c["cursor"]), "font_weight": 700},
+                        "enum": {"color": rgba(s["type"])},
+                        "function": {"color": rgba(s["function"])},
+                        "hint": {"color": rgba(s["comment"], "CC"), "font_style": "italic"},
+                        "keyword": {"color": rgba(s["keyword"]), "font_style": "italic"},
+                        "label": {"color": rgba(a["cyan"])},
+                        "link_text": {"color": rgba(a["cyan"])},
+                        "link_uri": {"color": rgba(s["comment"])},
+                        "namespace": {"color": rgba(s["type"])},
+                        "number": {"color": rgba(s["number"])},
+                        "operator": {"color": rgba(s["operator"])},
+                        "predictive": {"color": rgba(u["scrollbar"]), "font_style": "italic"},
+                        "preproc": {"color": rgba(s["macro"])},
+                        "primary": {"color": rgba(c["fg"])},
+                        "property": {"color": rgba(a["blue"])},
+                        "punctuation": {"color": rgba(a["cyan"])},
+                        "punctuation.bracket": {"color": rgba(s["comment"])},
+                        "punctuation.delimiter": {"color": rgba(a["cyan"])},
+                        "punctuation.list_marker": {"color": rgba(s["number"])},
+                        "punctuation.markup": {"color": rgba(a["magenta"])},
+                        "punctuation.special": {"color": rgba(a["cyan"])},
+                        "selector": {"color": rgba(a["green"])},
+                        "selector.pseudo": {"color": rgba(a["cyan"])},
+                        "string": {"color": rgba(s["string"])},
+                        "string.doc": {"color": rgba(s["comment"]), "font_style": "italic"},
+                        "string.escape": {"color": rgba(a["magenta"])},
+                        "string.regex": {"color": rgba(a["cyan"])},
+                        "string.special": {"color": rgba(a["cyan"])},
+                        "string.special.symbol": {"color": rgba(a["blue"])},
+                        "tag": {"color": rgba(a["cyan"])},
+                        "text.literal": {"color": rgba(a["magenta"])},
+                        "title": {"color": rgba(a["blue"]), "font_weight": 700},
+                        "type": {"color": rgba(s["type"])},
+                        "variable": {"color": rgba(s["variable"])},
+                        "variable.parameter": {"color": rgba(a["blue"])},
+                        "variable.special": {"color": rgba(s["number"])},
+                        "variant": {"color": rgba(s["constant"])},
+                        "diff.plus": {"color": rgba(a["green"])},
+                        "diff.minus": {"color": rgba(a["red"])},
+                    },
+                },
+            }
+        ],
+    }
+    return json.dumps(d, indent=2) + "\n"
 
 
 # ── main ────────────────────────────────────────────────────────────────
@@ -311,8 +665,14 @@ def main():
     write("borders/.config/borders/bordersrc", gen_borders(p))
     write("yazi/.config/yazi/theme.toml", gen_yazi(p))
     write("starship/.config/starship/starship.toml", gen_starship(p))
-    patch_nvim(p)
-    print("  patched nvim/.config/nvim/lua/sethy/plugins/colorscheme.lua")
+    write("nvim/.config/nvim/lua/sethy/palette.lua", gen_nvim_palette(p))
+    write("agy/.gemini/antigravity-cli/themes/linkarzu.json", gen_agy(p))
+    write("zsh/.config/zsh/theme.zsh", gen_zsh_theme(p))
+    write("git/.config/delta/theme.gitconfig", gen_delta_theme(p))
+    write("zed/.config/zed/themes/linkarzu.json", gen_zed_theme(p))
+    lazygit_cfg = os.path.join(ROOT, "lazygit/.config/lazygit/config.yml")
+    replace_in_file(lazygit_cfg, "  theme:", "  theme:\n" + gen_lazygit_theme_block(p))
+    print("  updated lazygit/.config/lazygit/config.yml (theme block)")
     print("Done. Review with `git diff` and commit.")
 
 

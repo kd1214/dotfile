@@ -6,14 +6,15 @@ macOS dotfiles. Each top-level directory is a GNU Stow package whose contents mi
 
 | Package | Lands at |
 |---------|----------|
-| `zsh` | `~/.zshrc`, `~/.zprofile`, `~/.config/zsh/fzf-git.sh` |
-| `git` | `~/.gitconfig` |
+| `zsh` | `~/.zshrc`, `~/.zprofile`, `~/.zshenv`, `~/.config/zsh/` |
+| `git` | `~/.gitconfig`, `~/.config/delta/theme.gitconfig` |
 | `bat` | `~/.config/bat/themes` (the Linkarzu syntax theme that delta and bat share) |
 | `lazygit` | `~/.config/lazygit` |
 | `sheldon` | `~/.config/sheldon` |
 | `nvim` | `~/.config/nvim` |
 | `starship` | `~/.config/starship` |
 | `opencode` | `~/.config/opencode` |
+| `agy` | `~/.gemini/antigravity-cli/themes/linkarzu.json` |
 | `rime` | `~/Library/Rime/squirrel.custom.yaml` |
 | `rex` | `~/.config/rex` |
 | `aerospace` | `~/.config/aerospace` |
@@ -26,14 +27,14 @@ macOS dotfiles. Each top-level directory is a GNU Stow package whose contents mi
 | `yazi` | `~/.config/yazi` |
 | `mactop` | `~/.mactop` |
 
-Root files (`install.sh`, `Brewfile`, README) are not packages. `theme/` holds the palette source and generator — also not a stow package. `.stow-local-ignore` lists all of them.
+Root files (`install.sh`, `Brewfile`, `justfile`, README) are not packages. `theme/` holds the palette source and generator — also not a stow package. `.stow-local-ignore` lists all of them.
 
 ## Commands
 
 ```bash
 brew bundle --file=~/dotfiles/Brewfile
 cd ~/dotfiles
-stow -R -t ~ zsh git sheldon nvim starship opencode lazygit \
+stow -R -t ~ zsh git sheldon nvim starship opencode agy lazygit \
   rex aerospace karabiner sketchybar borders zed \
   fastfetch bat cliamp yazi mactop rime
 ```

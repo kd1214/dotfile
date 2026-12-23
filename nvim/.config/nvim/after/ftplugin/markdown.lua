@@ -6,12 +6,11 @@ set.formatoptions:append("t")
 set.smartindent = false
 
 -- Toggle Line Numbers (Visual Selection)
-function ToggleNumberVisualSelection()
+local function toggle_number_visual()
   local start_line = vim.fn.line("'<")
   local end_line = vim.fn.line("'>")
   local lines = vim.fn.getline(start_line, end_line)
 
-  -- Check if any line for numbering
   local has_numbers = false
   for i = 1, #lines do
     if lines[i]:match("^%s*%d+%.%s") then
@@ -21,47 +20,42 @@ function ToggleNumberVisualSelection()
   end
 
   if has_numbers then
-    -- remove numbers
     for i = 1, #lines do
       lines[i] = lines[i]:gsub("^%s*%d+%.%s*", "")
     end
-    print("✓ Numbers removed")
+    vim.notify("Numbers removed", vim.log.levels.INFO)
   else
-    -- add numbers
     for i = 1, #lines do
       lines[i] = i .. ". " .. lines[i]
     end
-    print("✓ Numbers added")
+    vim.notify("Numbers added", vim.log.levels.INFO)
   end
 
   vim.fn.setline(start_line, lines)
 end
 
 -- Toggle Line Numbers for Current Line (Normal Mode)
-function ToggleNumberCurrentLine()
+local function toggle_number_current()
   local line_num = vim.fn.line(".")
   local line = vim.fn.getline(line_num)
 
   if line:match("^%s*%d+%.%s") then
-    -- Remove number
     line = line:gsub("^%s*%d+%.%s*", "")
-    print("✓ Number removed")
+    vim.notify("Number removed", vim.log.levels.INFO)
   else
-    -- Add number
     line = "1. " .. line
-    print("✓ Number added")
+    vim.notify("Number added", vim.log.levels.INFO)
   end
 
   vim.fn.setline(line_num, line)
 end
 
--- Toggle Bullet Points for (Visual Selection)
-function ToggleBulletVisualSelection()
+-- Toggle Bullet Points (Visual Selection)
+local function toggle_bullet_visual()
   local start_line = vim.fn.line("'<")
   local end_line = vim.fn.line("'>")
   local lines = vim.fn.getline(start_line, end_line)
 
-  -- Check if any line has bullets
   local has_bullets = false
   for i = 1, #lines do
     if lines[i]:match("^%s*[%-%*%+]%s") then
@@ -71,52 +65,44 @@ function ToggleBulletVisualSelection()
   end
 
   if has_bullets then
-    -- Remove bullets
     for i = 1, #lines do
       lines[i] = lines[i]:gsub("^(%s*)[%-%*%+]%s*", "%1")
     end
-    print("✓ Bullets removed")
+    vim.notify("Bullets removed", vim.log.levels.INFO)
   else
-    -- Add bullets
     for i = 1, #lines do
-      -- Only add bullet if line isn't already a bullet or checkbox
       if not lines[i]:match("^%s*[%-%*%+]%s") and not lines[i]:match("^%s*%d+%.%s") then
         lines[i] = "- " .. lines[i]
       end
     end
-    print("✓ Bullets added")
+    vim.notify("Bullets added", vim.log.levels.INFO)
   end
 
   vim.fn.setline(start_line, lines)
 end
 
 -- Toggle Bullet Points for Current Line (Normal Mode)
-function ToggleBulletCurrentLine()
+local function toggle_bullet_current()
   local line_num = vim.fn.line(".")
   local line = vim.fn.getline(line_num)
 
   if line:match("^%s*[%-%*%+]%s") then
-    -- Remove bullet
     line = line:gsub("^(%s*)[%-%*%+]%s*", "%1")
-    print("✓ Bullet removed")
-  else
-    -- Add bullet
-    if not line:match("^%s*%d+%.%s") then
-      line = "- " .. line
-      print("✓ Bullet added")
-    end
+    vim.notify("Bullet removed", vim.log.levels.INFO)
+  elseif not line:match("^%s*%d+%.%s") then
+    line = "- " .. line
+    vim.notify("Bullet added", vim.log.levels.INFO)
   end
 
   vim.fn.setline(line_num, line)
 end
 
--- Toggle Checkboxes for (Visual Selection)
-function ToggleCheckboxVisualSelection()
+-- Toggle Checkboxes (Visual Selection)
+local function toggle_checkbox_visual()
   local start_line = vim.fn.line("'<")
   local end_line = vim.fn.line("'>")
   local lines = vim.fn.getline(start_line, end_line)
 
-  -- Check if any line has checkboxes
   local has_checkboxes = false
   for i = 1, #lines do
     if lines[i]:match("^%s*%-%s*%[.%]%s") then
@@ -126,54 +112,46 @@ function ToggleCheckboxVisualSelection()
   end
 
   if has_checkboxes then
-    -- Remove checkboxes (convert back to bullets)
     for i = 1, #lines do
       lines[i] = lines[i]:gsub("^(%s*%-)%s*%[.%]%s*", "%1 ")
     end
-    print("✓ Checkboxes removed")
+    vim.notify("Checkboxes removed", vim.log.levels.INFO)
   else
-    -- Add checkboxes
     for i = 1, #lines do
       if lines[i]:match("^%s*%-%s") then
-        -- Convert existing bullet to checkbox
         lines[i] = lines[i]:gsub("^(%s*%-)%s*", "%1 [ ] ")
       elseif not lines[i]:match("^%s*$") then
-        -- Add checkbox with bullet to non-empty lines
         lines[i] = "- [ ] " .. lines[i]
       end
     end
-    print("✓ Checkboxes added")
+    vim.notify("Checkboxes added", vim.log.levels.INFO)
   end
 
   vim.fn.setline(start_line, lines)
 end
 
 -- Toggle Checkboxes for Current Line (Normal Mode)
-function ToggleCheckboxCurrentLine()
+local function toggle_checkbox_current()
   local line_num = vim.fn.line(".")
   local line = vim.fn.getline(line_num)
 
   if line:match("^%s*%-%s*%[.%]%s") then
-    -- Remove checkbox (convert back to bullet)
     line = line:gsub("^(%s*%-)%s*%[.%]%s*", "%1 ")
-    print("✓ Checkbox removed")
+    vim.notify("Checkbox removed", vim.log.levels.INFO)
   else
-    -- Add checkbox
     if line:match("^%s*%-%s") then
-      -- Convert existing bullet to checkbox
       line = line:gsub("^(%s*%-)%s*", "%1 [ ] ")
     elseif not line:match("^%s*$") then
-      -- Add checkbox with bullet to non-empty line
       line = "- [ ] " .. line
     end
-    print("✓ Checkbox added")
+    vim.notify("Checkbox added", vim.log.levels.INFO)
   end
 
   vim.fn.setline(line_num, line)
 end
 
--- Toggle Task State for (Visual Selection)
-function ToggleTaskStateVisualSelection()
+-- Toggle Task State (Visual Selection)
+local function toggle_task_state_visual()
   local start_line = vim.fn.line("'<")
   local end_line = vim.fn.line("'>")
   local lines = vim.fn.getline(start_line, end_line)
@@ -181,11 +159,9 @@ function ToggleTaskStateVisualSelection()
 
   for i = 1, #lines do
     if lines[i]:match("^%s*%-%s*%[ %]") then
-      -- Mark as done
       lines[i] = lines[i]:gsub("(%[) (])", "%1x%2")
       changed = changed + 1
     elseif lines[i]:match("^%s*%-%s*%[x%]") or lines[i]:match("^%s*%-%s*%[X%]") then
-      -- Mark as undone
       lines[i] = lines[i]:gsub("(%[)[xX](])", "%1 %2")
       changed = changed + 1
     end
@@ -193,39 +169,37 @@ function ToggleTaskStateVisualSelection()
 
   if changed > 0 then
     vim.fn.setline(start_line, lines)
-    print("✓ " .. changed .. " tasks toggled")
+    vim.notify(changed .. " tasks toggled", vim.log.levels.INFO)
   else
-    print("○ No checkboxes found to toggle")
+    vim.notify("No checkboxes found to toggle", vim.log.levels.INFO)
   end
 end
 
 -- Toggle Task State for Current Line (Normal Mode)
-function ToggleTaskStateCurrentLine()
+local function toggle_task_state_current()
   local line_num = vim.fn.line(".")
   local line = vim.fn.getline(line_num)
 
   if line:match("^%s*%-%s*%[ %]") then
-    -- Mark as done
     line = line:gsub("(%[) (])", "%1x%2")
-    print("✓ Task completed")
+    vim.notify("Task completed", vim.log.levels.INFO)
   elseif line:match("^%s*%-%s*%[x%]") or line:match("^%s*%-%s*%[X%]") then
-    -- Mark as undone
     line = line:gsub("(%[)[xX](])", "%1 %2")
-    print("○ Task reopened")
+    vim.notify("Task reopened", vim.log.levels.INFO)
   else
-    print("○ No checkbox found to toggle")
+    vim.notify("No checkbox found to toggle", vim.log.levels.INFO)
+    return
   end
 
   vim.fn.setline(line_num, line)
 end
 
--- Smart List Toggle for (Visual Selection)
-function SmartListToggleVisualSelection()
+-- Smart List Toggle (Visual Selection)
+local function smart_list_toggle_visual()
   local start_line = vim.fn.line("'<")
   local end_line = vim.fn.line("'>")
   local lines = vim.fn.getline(start_line, end_line)
 
-  -- Determine current state
   local has_numbers = false
   local has_checkboxes = false
   local has_bullets = false
@@ -241,213 +215,168 @@ function SmartListToggleVisualSelection()
   end
 
   if has_numbers then
-    -- Remove all formatting
     for i = 1, #lines do
       lines[i] = lines[i]:gsub("^%s*%d+%.%s*", "")
     end
-    print("✓ All formatting removed")
+    vim.notify("All formatting removed", vim.log.levels.INFO)
   elseif has_checkboxes then
-    -- Convert to numbers
     for i = 1, #lines do
       lines[i] = lines[i]:gsub("^(%s*)%-%s*%[.%]%s*", "%1")
       if not lines[i]:match("^%s*$") then
         lines[i] = i .. ". " .. lines[i]
       end
     end
-    print("✓ Converted to numbered list")
+    vim.notify("Converted to numbered list", vim.log.levels.INFO)
   elseif has_bullets then
-    -- Convert to checkboxes
     for i = 1, #lines do
       lines[i] = lines[i]:gsub("^(%s*)[%-%*%+]%s*", "%1- [ ] ")
     end
-    print("✓ Converted to checkboxes")
+    vim.notify("Converted to checkboxes", vim.log.levels.INFO)
   else
-    -- Add bullets
     for i = 1, #lines do
       if not lines[i]:match("^%s*$") then
         lines[i] = "- " .. lines[i]
       end
     end
-    print("✓ Added bullets")
+    vim.notify("Added bullets", vim.log.levels.INFO)
   end
 
   vim.fn.setline(start_line, lines)
 end
 
 -- Smart List Toggle for Current Line (Normal Mode)
-function SmartListToggleCurrentLine()
+local function smart_list_toggle_current()
   local line_num = vim.fn.line(".")
   local line = vim.fn.getline(line_num)
 
   if line:match("^%s*%d+%.%s") then
-    -- Remove all formatting
     line = line:gsub("^%s*%d+%.%s*", "")
-    print("✓ All formatting removed")
+    vim.notify("All formatting removed", vim.log.levels.INFO)
   elseif line:match("^%s*%-%s*%[.%]%s") then
-    -- Convert to number
     line = line:gsub("^(%s*)%-%s*%[.%]%s*", "%1")
     if not line:match("^%s*$") then
       line = "1. " .. line
     end
-    print("✓ Converted to numbered list")
+    vim.notify("Converted to numbered list", vim.log.levels.INFO)
   elseif line:match("^%s*[%-%*%+]%s") then
-    -- Convert to checkbox
     line = line:gsub("^(%s*)[%-%*%+]%s*", "%1- [ ] ")
-    print("✓ Converted to checkbox")
-  else
-    -- Add bullet
-    if not line:match("^%s*$") then
-      line = "- " .. line
-      print("✓ Added bullet")
-    end
+    vim.notify("Converted to checkbox", vim.log.levels.INFO)
+  elseif not line:match("^%s*$") then
+    line = "- " .. line
+    vim.notify("Added bullet", vim.log.levels.INFO)
   end
 
   vim.fn.setline(line_num, line)
 end
 
--- Setting commands
-vim.api.nvim_create_user_command("ToggleNumberVisual", ToggleNumberVisualSelection, {})
-vim.api.nvim_create_user_command("ToggleBulletVisual", ToggleBulletVisualSelection, {})
-vim.api.nvim_create_user_command("ToggleCheckboxVisual", ToggleCheckboxVisualSelection, {})
-vim.api.nvim_create_user_command("ToggleTaskStateVisual", ToggleTaskStateVisualSelection, {})
-vim.api.nvim_create_user_command("SmartListToggleVisual", SmartListToggleVisualSelection, {})
+-- Buffer-local commands for visual mode selections
+vim.api.nvim_buf_create_user_command(0, "ToggleNumberVisual", toggle_number_visual, {})
+vim.api.nvim_buf_create_user_command(0, "ToggleBulletVisual", toggle_bullet_visual, {})
+vim.api.nvim_buf_create_user_command(0, "ToggleCheckboxVisual", toggle_checkbox_visual, {})
+vim.api.nvim_buf_create_user_command(0, "ToggleTaskStateVisual", toggle_task_state_visual, {})
+vim.api.nvim_buf_create_user_command(0, "SmartListToggleVisual", smart_list_toggle_visual, {})
 
--- Keymaps for Bullet, Checkbox, Number list
--- visual mode keymaps (use commands to preserve selection)
-vim.keymap.set("v", "tn", ":<C-u>ToggleNumberVisual<CR>", {
+-- List and checkbox keymaps under <leader>m (keeps native `t{char}` motion intact)
+vim.keymap.set("v", "<leader>mn", ":<C-u>ToggleNumberVisual<CR>", {
   desc = "Toggle numbers on selected lines",
   buffer = true,
 })
-
-vim.keymap.set("v", "tb", ":<C-u>ToggleBulletVisual<CR>", {
+vim.keymap.set("v", "<leader>mb", ":<C-u>ToggleBulletVisual<CR>", {
   desc = "Toggle bullets on selected lines",
   buffer = true,
 })
-
-vim.keymap.set("v", "tc", ":<C-u>ToggleCheckboxVisual<CR>", {
+vim.keymap.set("v", "<leader>mc", ":<C-u>ToggleCheckboxVisual<CR>", {
   desc = "Toggle checkboxes on selected lines",
   buffer = true,
 })
-
-vim.keymap.set("v", "tt", ":<C-u>ToggleTaskStateVisual<CR>", {
+vim.keymap.set("v", "<leader>mt", ":<C-u>ToggleTaskStateVisual<CR>", {
   desc = "Toggle task state on selected lines",
   buffer = true,
 })
-
-vim.keymap.set("v", "tl", ":<C-u>SmartListToggleVisual<CR>", {
+vim.keymap.set("v", "<leader>ml", ":<C-u>SmartListToggleVisual<CR>", {
   desc = "Smart list toggle on selected lines",
   buffer = true,
 })
 
--- normal mode keymaps (call functions directly)
-vim.keymap.set("n", "tn", ToggleNumberCurrentLine, {
+vim.keymap.set("n", "<leader>mn", toggle_number_current, {
   desc = "Toggle numbers on current line",
   buffer = true,
 })
-
-vim.keymap.set("n", "tb", ToggleBulletCurrentLine, {
+vim.keymap.set("n", "<leader>mb", toggle_bullet_current, {
   desc = "Toggle bullets on current line",
   buffer = true,
 })
-
-vim.keymap.set("n", "tc", ToggleCheckboxCurrentLine, {
+vim.keymap.set("n", "<leader>mc", toggle_checkbox_current, {
   desc = "Toggle checkboxes on current line",
   buffer = true,
 })
-
-vim.keymap.set("n", "tt", ToggleTaskStateCurrentLine, {
+vim.keymap.set("n", "<leader>mt", toggle_task_state_current, {
   desc = "Toggle task state on current line",
   buffer = true,
 })
-
-vim.keymap.set("n", "tl", SmartListToggleCurrentLine, {
+vim.keymap.set("n", "<leader>ml", smart_list_toggle_current, {
   desc = "Smart list toggle on current line",
   buffer = true,
 })
 
--- Task management keymaps (buffer-local)
-local opts = { buffer = 0, silent = true }
-
--- Status message
-local function safe_markdown_cmd(cmd, success_msg)
-  return function()
-    -- undo point
-    vim.cmd("normal! t'")
-
-    -- run
-    local ok, err = pcall(vim.cmd, cmd)
-
-    if ok then
-      print("✓ " .. success_msg)
-    else
-      print("✗ Failed: " .. err)
-      -- Undo the change if it failed
-      vim.cmd("undo")
+-- Atomic bulk task toggle across the whole buffer
+local function set_all_tasks(done)
+  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  local changed = 0
+  for i, line in ipairs(lines) do
+    if done and line:match("^%s*%-%s*%[ %]") then
+      lines[i] = line:gsub("^(%s*%-%s*)%[ %]", "%1[x]", 1)
+      changed = changed + 1
+    elseif not done and line:match("^%s*%-%s*%[[xX]%]") then
+      lines[i] = line:gsub("^(%s*%-%s*)%[[xX]%]", "%1[ ]", 1)
+      changed = changed + 1
     end
   end
+  if changed == 0 then
+    vim.notify("No matching tasks found", vim.log.levels.INFO)
+    return
+  end
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+  local verb = done and "done" or "undone"
+  vim.notify("Marked " .. changed .. " tasks as " .. verb, vim.log.levels.INFO)
 end
 
-vim.keymap.set(
-  "n",
-  "<leader>tc",
-  safe_markdown_cmd("g/- \\[ \\]/s/\\[ \\]/[x]/", "Marked all tasks as done"),
-  vim.tbl_extend("force", opts, { desc = "Mark all tasks done" })
-)
+vim.keymap.set("n", "<leader>tc", function()
+  set_all_tasks(true)
+end, { buffer = true, silent = true, desc = "Mark all tasks done" })
 
-vim.keymap.set(
-  "n",
-  "<leader>tu",
-  safe_markdown_cmd("g/- \\[x\\]/s/\\[x\\]/[ ]/", "Marked all tasks as undone"),
-  vim.tbl_extend("force", opts, { desc = "Mark all tasks undone" })
-)
+vim.keymap.set("n", "<leader>tu", function()
+  set_all_tasks(false)
+end, { buffer = true, silent = true, desc = "Mark all tasks undone" })
 
 -- Toggle headings
 local function toggle_heading(level)
   local line = vim.api.nvim_get_current_line()
   local cursor_pos = vim.api.nvim_win_get_cursor(0)
 
-  -- Remove existing heading
-  local content = line:gsub("^#+%s*", "")
-
-  -- Check if line already has this heading level
+  local existing = line:match("^(#+%s*)") or ""
+  local content = line:sub(#existing + 1)
   local current_level = line:match("^(#+)")
+
+  local new_line
   if current_level and #current_level == level then
-    -- Remove heading (toggle off)
-    vim.api.nvim_set_current_line(content)
-    -- Had to readjust cursor position
-    vim.api.nvim_win_set_cursor(0, { cursor_pos[1], math.max(0, cursor_pos[2] - level - 1) })
+    new_line = content
   else
-    -- Add or change heading level
-    local new_line = string.rep("#", level) .. " " .. content
-    vim.api.nvim_set_current_line(new_line)
-    -- Adjust cursor position
-    vim.api.nvim_win_set_cursor(0, { cursor_pos[1], cursor_pos[2] + level + 1 })
+    new_line = string.rep("#", level) .. " " .. content
   end
+
+  vim.api.nvim_set_current_line(new_line)
+  local delta = #new_line - #line
+  local max_col = math.max(0, #new_line - 1)
+  local new_col = math.min(math.max(0, cursor_pos[2] + delta), max_col)
+  vim.api.nvim_win_set_cursor(0, { cursor_pos[1], new_col })
 end
 
--- Heading keymaps 1-6
-vim.keymap.set("n", "<leader>h1", function()
-  toggle_heading(1)
-end, { buffer = true, desc = "Toggle H1" })
-vim.keymap.set("n", "<leader>h2", function()
-  toggle_heading(2)
-end, { buffer = true, desc = "Toggle H2" })
-vim.keymap.set("n", "<leader>h3", function()
-  toggle_heading(3)
-end, { buffer = true, desc = "Toggle H3" })
-vim.keymap.set("n", "<leader>h4", function()
-  toggle_heading(4)
-end, { buffer = true, desc = "Toggle H4" })
-vim.keymap.set("n", "<leader>h5", function()
-  toggle_heading(5)
-end, { buffer = true, desc = "Toggle H5" })
-vim.keymap.set("n", "<leader>h6", function()
-  toggle_heading(6)
-end, { buffer = true, desc = "Toggle H6" })
-
--- ** Header Colors **
--- highlights for markdown files to render highlights properly
--- thx to Linkarzu for this
+for level = 1, 6 do
+  vim.keymap.set("n", "<leader>h" .. level, function()
+    toggle_heading(level)
+  end, { buffer = true, desc = "Toggle H" .. level })
+end
 
 local markdown_buf = vim.api.nvim_get_current_buf()
 vim.schedule(function()
@@ -458,16 +387,8 @@ vim.schedule(function()
   if ok then
     wk.add({
       { "<leader>h", group = "Heading", buffer = markdown_buf },
+      { "<leader>m", group = "Markdown", buffer = markdown_buf },
       { "<leader>t", group = "Tasks", buffer = markdown_buf },
     })
   end
 end)
-
-local heading_bgs = { "#987afb", "#37f499", "#04d1f9", "#fca6ff", "#9ad900", "#e58f2a" }
-for level, bg in ipairs(heading_bgs) do
-  vim.api.nvim_set_hl(0, "@markup.heading." .. level .. ".markdown", {
-    fg = "#0d1116",
-    bg = bg,
-    bold = true,
-  })
-end

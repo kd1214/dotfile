@@ -19,6 +19,8 @@ brew "sheldon"
 brew "eza"
 brew "bat"
 brew "zoxide"
+brew "atuin"
+brew "direnv"
 brew "fastfetch"
 brew "mactop"
 
@@ -54,5 +56,5 @@ cask "localsend"
 cask "squirrel-app"
 cask "font-symbols-only-nerd-font" # icon glyphs for eza, yazi, starship
 # zed and karabiner-elements are installed outside Homebrew on this machine; kept for fresh installs
-cask "karabiner-elements"
-cask "zed"
+cask "karabiner-elements" unless File.exist?("/Applications/Karabiner-Elements.app")
+cask "zed" unless File.exist?("/Applications/Zed.app")

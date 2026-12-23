@@ -55,11 +55,11 @@
 
   // Last matching rule wins. Prefer narrow shell allow/deny over hoping scanners catch everything.
   "permissions": [
-    { "action": "read", "resource": ".env", "effect": "allow" },
-    { "action": "read", "resource": ".env.*", "effect": "allow" },
-    { "action": "read", "resource": ".env-*", "effect": "allow" },
+    { "action": "read", "resource": ".env", "effect": "ask" },
+    { "action": "read", "resource": ".env.*", "effect": "ask" },
+    { "action": "read", "resource": ".env-*", "effect": "ask" },
 
-    { "action": "external_directory", "resource": "*", "effect": "allow" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
 
     { "action": "websearch", "resource": "*", "effect": "deny" },
 

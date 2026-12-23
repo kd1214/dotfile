@@ -13,23 +13,42 @@
 当前配置的参照是两份东西：
 
 - **Neovim 0.11 自带的语言服务键**：`K` 悬停，`grr` 引用，`gra` 代码动作，`grn` 重命名，`gri` 实现，`grt` 类型，`]d` / `[d` 诊断，插入模式 `Ctrl-s` 签名。`gd` 跳定义是所有现代配置都会加上的一层。
-- **LazyVim 的分组**：`Space` 是 leader，一个字母一个领域。`f` 文件，`s` 搜索，`c` 代码，`g` Git，`w` 窗口，`e` 项目树，`x` 诊断列表。`Space Space` 找文件，`Space /` 全文搜索，`Space ,` 或 `Space f b` 在已打开的文件之间切换。
+- **LazyVim 的分组**：`Space` 是 leader，一个字母一个领域。`f` 文件，`s` 搜索，`c` 代码，`g` Git，`w` 窗口，`e` 项目树，`x` 诊断列表，`q` 会话，`u` 界面开关。`Space Space` 找文件，`Space /` 全文搜索，`Space ,` 或 `Space f b` 在已打开的文件之间切换。
 
 下面几条是 Vim 用户长期形成的习惯。键位表解决不了它们，但日常速度主要来自这里。
 
 **普通模式是家。** `i` 进入插入，`Esc` 或 `Ctrl-c` 立刻回来。改一个词、删一行、复制一段，都在普通模式里用「动作 + 范围」完成，而不是先插入再删。
 
-**动作加工范围。** `d` 删除，`c` 改（删掉并进入插入），`y` 复制。后面接移动或文本对象：
+**动作加工范围（含 `mini.ai` + Treesitter 增强文本对象）。** `d` 删除，`c` 改（删掉并进入插入），`y` 复制，`v` 选中。后面接移动或文本对象：
 
-| 键 | 范围 |
-| --- | --- |
-| `w` / `b` | 下一个词 / 上一个词 |
-| `iw` / `aw` | 词的内部 / 连同周围空白 |
-| `i"` `a"` `i(` `a(` `i{` `a{` | 引号或括号的内部 / 连同括号 |
-| `ip` | 一段 |
-| `it` / `at` | 一个标签的内部 / 连同标签 |
+| 键 | 范围 | 常用例子 |
+| --- | --- | --- |
+| `w` / `b` | 下一个词 / 上一个词 | `dw` 删到词尾 |
+| `iw` / `aw` | 词的内部 / 连同周围空白 | `ciw` 改光标下的词 |
+| `i"` `a"` `i(` `a(` `i{` `a{` | 引号或括号的内部 / 连同括号 | `da)` 删括号及内容，`yi"` 复制引号内 |
+| `in"` / `il)` | **下一个**引号内 / **上一个**括号内 | `cin"` 光标不用移进去，直接改下一个字符串 |
+| `if` / `af` | 函数体 / 整个函数（Treesitter） | `yaf` 复制整个函数，`dif` 清空函数体 |
+| `ic` / `ac` | 类内部 / 整个类 | `vac` 选中整个类 |
+| `ia` / `aa` | 参数内部 / 连同逗号（`mini.ai`） | `daa` 删掉一个参数连同逗号，`cia` 改参数 |
+| `io` / `ao` | 代码块 / 条件 / 循环 | `dao` 删掉整个 `if` 或 `for` 块 |
+| `iu` / `au` | 函数调用 | `ciu` 改整个 `foo(...)` 调用 |
+| `ip` / `it` / `at` | 一段 / HTML 标签内 / 整个标签 | `cit` 改标签里的文字 |
 
-`ciw` 改掉光标下的词，`da)` 删掉一对括号和里面的内容，`yi"` 复制引号里的文字。`.` 重复上一次修改。数字放在前面：`d2w` 删两个词，`3j` 下移三行。
+`.` 重复上一次修改。数字放在前面：`d2w` 删两个词，`3j` 下移三行。
+
+**自动生效的日常体验（无需记忆按键）。** 这套配置已经开启了现代 Neovim 的默认便利：
+
+- **外部改动自动同步**：在 Rex 终端、Git 切分支或 AI Agent 改完文件后，切回 Neovim 会自动重载内容，不用手动 `:e`。
+- **保存自动建目录**：直接 `:e src/new/file.ts` 编辑并 `:w`，缺失的父目录会自动创建。
+- **记住上次位置**：重新打开之前编辑过的文件时，光标自动回到上次停留的那一行。
+- **只读面板按 `q` 关闭**：帮助（`:h`）、诊断/quickfix、`:checkhealth`、LSP 信息、Git blame 窗口都可直接按 `q` 关掉。
+- **大文件保护**：打开几 MB 的日志或压缩 JS 时，自动关闭语法高亮与 LSP，防止卡死。
+- **窗口自动适应**：AeroSpace 调整窗口大小时，内部分屏会自动重新均分。
+- **智能大小写搜索**：`/` 搜索纯小写时忽略大小写，只要包含任意大写字母就精确匹配。
+- **折行友好移动**：用 `Space u w` 打开自动换行后，`j` / `k` 会按屏幕视觉行移动；带数字（如 `5j`）仍按逻辑行跳。
+- **按标点粒度撤销**：插入模式下在 `,` `.` `;` 处会自动插入撤销断点，连续输入一大段后按 `u` 只撤最近一句，不会一口气全撤空。
+- **退出前弹窗确认**：有未保存改动直接 `:q` 时会弹出确认提示，不再直接报错拦住。
+- **JSON / YAML 智能校验**：打开 `package.json`、`tsconfig.json`、GitHub Actions、Docker Compose 等文件时，自动通过 SchemaStore 提供字段补全和报错提示。
 
 **文件用缓冲区，标签页用来摆布局。** 打开十个文件时，它们是十个缓冲区，用 `Space ,` 或 `Space f b` 挑一个，用 `]b` / `[b` 按顺序翻。`Space b b` 切到上一个，`Space b d` 关掉当前这个、窗格还在，`Space b o` 关掉其它缓冲。标签页是「一整套窗格的另一页」，用来把「写代码」和「看 diff」分成两页，不用来代替文件列表。
 
@@ -43,7 +62,7 @@
 
 `Space Space` 按文件名找。结果在上面，预览在右边。回车在当前窗格打开，`Ctrl-t` 放到新标签页，`Ctrl-c` 关掉列表。
 
-`Space f r` 最近文件。`Space f g` 只看 Git 跟踪的文件。`Space f c` 只搜这份 Neovim 配置。`Space f p` 切到最近的项目。`Space f y` 复制当前路径。
+`Space f r` 最近文件。`Space f g` 只看 Git 跟踪的文件。`Space f c` 只搜这份 Neovim 配置。`Space f p` 切到最近的项目。
 
 `Space /` 全文搜索。`Space s w` 搜光标下的词或选区。`Space s s` 列出当前文件的符号，`Space s S` 搜整个项目的符号。`Space s c` 搜 Neovim 命令。`Space s R` 恢复上一次搜索。
 
@@ -57,7 +76,7 @@
 
 保存会自动格式化。立刻格式化按 `Space c f`，可视模式里只格式化选区。
 
-补全自己弹出。`Ctrl-n` / `Ctrl-p` 选择，`Ctrl-y` 确认，`Ctrl-e` 关掉。输入 `(` 或 `{` 时，另一半会补上。插入模式 `Ctrl-s` 或 `Ctrl-h` 看函数签名。
+补全自己弹出。`Ctrl-n` / `Ctrl-p` 选择，`Tab` 或 `Enter` 确认，`Ctrl-e` 关掉。输入 `(` 或 `{` 时，另一半会补上。插入模式 `Ctrl-s` 看函数签名。
 
 `gcc` 注释当前行，可视模式 `gc` 注释选区。在 JSX 里会按光标所在的位置换成那种语法的注释。
 
@@ -82,12 +101,13 @@
 语言服务器附上之后，参数名和类型显示在行内。`Space u` 是界面开关：`h` 行内提示，`s` 拼写，`w` 换行，`l` 行号，`L` 相对行号，`d` 诊断标记，`c` 隐藏标记，`g` 缩进参考线，`D` 淡化其他代码，`T` 语法高亮。`f` 停掉当前文件的保存时格式化，`F` 停掉全部。
 
 - `gd` 定义，`gD` 声明，`gri` 实现，`grt` 类型
-- `grr` 引用，`K` 悬停文档
+- `grr` 引用，`K` 悬停文档，`]]` / `[[` 在当前文件的同名符号间跳
+- `]f` / `[f` 下/上一个函数，`]`/`[` 配 `a` 跳参数、`C` 跳类
 - `Space c r` 或 `grn` 重命名符号，`Space c R` 重命名文件
 - `Space c a` 或 `gra` 代码动作，普通模式和可视模式都能用
-- `Space c d` 弹出这一行的诊断
-- `]d` / `[d` 在诊断之间跳
-- `Space x x` 整个项目的诊断列表，`Space x X` 当前文件
+- `Space c d` 弹出这一行的诊断（普通模式停在报错行 `250ms` 也会自动浮窗展示；连按两次可进窗复制或对关联行按 `gf` 跳转）
+- `]d` / `[d` 在诊断之间跳，`]e` / `[e` 只在错误之间跳
+- `Space x x` 整个项目的诊断列表，`Space x X` 当前文件，`Space x t` 待办
 - `]t` / `[t` 在 `TODO` / `FIXME` 之间跳，`Space s t` 把待办列出来
 
 语言服务器还在报旧错时执行 `:LspRestart`。查看装了哪些语言服务器执行 `:Mason`。
@@ -131,11 +151,16 @@
 
 `Space g g` 打开 Lazygit，再按一次把窗口藏起来，程序还在。里面按 `q` 逐层退出。`Space g l` 看仓库日志，`Space g f` 看当前文件的历史，`Space g G` 在当前目录打开。
 
-## 终端和插件界面
+## 终端、会话和插件界面
 
-`Space f t` 在下方打开终端。`Ctrl-h` / `Ctrl-l` 回到编辑窗格，`Space w d` 关掉。
-
-`Space l` 打开 Lazy，看插件、更新。`Space r e` 重启 Neovim。`Space X` 给当前文件加上可执行权限。
+- **终端（可复用开关）**：`Space f t` 弹出底部终端，再按一次藏起（终端里的进程和历史保留着）。在终端输入态下，按 `Esc Esc` 退回普通模式，直接按 `Ctrl-h` / `Ctrl-j` / `Ctrl-k` / `Ctrl-l` 切回编辑窗格。
+- **会话恢复**：进入项目目录启动 `nvim` 后，按 `Space q s` 立刻恢复该目录上次打开的所有文件和分屏布局；`Space q S` 从所有历史会话里挑一个；`Space q l` 恢复最近一次会话；`Space q d` 表示本次退出时不覆盖保存会话。
+- **Markdown 专属键（仅 `.md` 文件生效）**：
+  - 标题：`Space h 1` 到 `Space h 6` 切换当前行的 H1–H6 标题（同级再按一次取消标题）。
+  - 列表与复选框（普通模式操作当前行，可视模式操作选区）：`Space m n` 编号列表、`Space m b` 无序列表、`Space m c` 复选框、`Space m t` 切换任务完成状态、`Space m l` 智能循环（纯文本 → 无序列表 → 复选框 → 编号 → 清除）。
+  - 批量任务：`Space t c` 把全文所有未完成任务标为完成，`Space t u` 全部重置为未完成。
+- **配色同步**：整套 Neovim 配色（主题、状态栏、Lazygit、Markdown 标题）统一从 `theme/palettes/linkarzu.toml` 生成到 `lua/sethy/palette.lua`。改完调色板后在仓库根目录运行 `python3 theme/gen.py` 即可同步全部工具。
+- **其他**：`Space l` 打开 Lazy 看插件和更新；`Space r e` 重启 Neovim；`Space X` 给当前文件加上可执行权限。
 
 ## 安装了什么
 
@@ -146,11 +171,11 @@
 | 插件 | 作用 |
 | --- | --- |
 | lazy.nvim | 安装和加载其余插件 |
-| snacks.nvim | 文件搜索、全文搜索、项目树、缩进竖线、启动页、Lazygit 窗口、重命名文件、关掉缓冲区 |
+| snacks.nvim | 文件搜索、全文搜索、项目树、缩进竖线、启动页、大文件保护、同名符号高亮（`]]`/`[[`）、终端开关（`Space f t`）、窗格最大化（`Space w m`）、Lazygit 窗口、重命名文件、关掉缓冲区 |
+| persistence.nvim | 按目录自动保存与恢复会话（`Space q s`/`S`/`l`/`d`） |
 | mini.icons | 文件图标。顶替 nvim-web-devicons，颜色跟这套主题 |
 | which-key.nvim | `Space` 停住时列出下一键 |
 | flash.nvim | `s` 按两个字符跳转，`S` 按语法节点跳转 |
-| vim-maximizer | `Space w m` 把当前窗格放到最大 |
 | lualine.nvim | 底部状态栏。分支、改动数、诊断个数、文件类型和光标位置。文件名在顶部 winbar 里 |
 | eldritch.nvim | 配色，已改成这套 Linkarzu 暗色，背景透明 |
 | nvim-colorizer.lua | 在颜色代码上直接涂出那个颜色 |
@@ -160,9 +185,11 @@
 | 插件 | 作用 |
 | --- | --- |
 | nvim-treesitter | 按语法高亮、缩进，也给折叠和注释提供结构 |
+| nvim-treesitter-textobjects | 语法级文本对象查询与跳转（`]f`/`[f` 函数、`]a`/`[a` 参数、`]C`/`[C` 类） |
 | nvim-treesitter-context | 函数超出窗口时，把当前函数签名钉在顶上，省得往上翻 |
 | grug-far.nvim | `Space s r` 在整个项目里替换，写入前能看到预览 |
 | blink.cmp | 补全菜单和文档。配套 LuaSnip、friendly-snippets |
+| mini.ai | 增强文本对象：`af`/`if` 函数、`ac`/`ic` 类、`aa`/`ia` 参数、`cin"`/`cil)` 跳到下/上一个引号修改 |
 | mini.pairs | 输入括号或引号时自动补上另一半 |
 | ts-comments.nvim | 让自带的 `gcc` / `gc` 在 JSX 里换成正确的注释符 |
 | mini.surround | `gsa` / `gsd` / `gsr` 添加、去掉、替换成对符号 |
@@ -170,7 +197,6 @@
 | mini.trailspace | `Space c w` 去掉行尾空格 |
 | mini.notify | 右上角通知，圆角绿边 |
 | conform.nvim | 保存时格式化。JS/TS/CSS/JSON 用 biome，Lua 用 stylua，HTML/YAML 等用 prettier，Markdown 用 mdformat |
-| nvim-lint | Python 用 pylint。JS/TS 的检查在保存时由 biome 做 |
 | nvim-ufo | 按语法折叠。`za` 切换，`zR` 全开，`zM` 全关 |
 | todo-comments.nvim | 高亮 `TODO` / `FIXME`，`Space s t` 列出来 |
 | render-markdown.nvim | Markdown 在缓冲区内渲染标题、列表和代码块 |
@@ -184,9 +210,11 @@
 | mason-lspconfig、mason-tool-installer | 保证下面这些已安装 |
 | nvim-lspconfig | 接上语言服务器，并绑定 `gd`、`K`、`gr*` |
 | rustaceanvim | 接 Rust。检查用 clippy，二进制仍由 Mason 安装 |
+| crates.nvim | 编辑 `Cargo.toml` 时行内提示依赖版本、补全 features 与一键升级 |
 | lazydev.nvim | 写 Neovim 自己的 Lua 配置时，补全 `vim` 和插件的 API |
+| SchemaStore.nvim | 为 JSON / YAML 提供官方 Schema 补全与校验 |
 
-Mason 会装这些语言服务器：lua_ls、ts_ls、cssls、tailwindcss、gopls、astro、emmet、marksman、rust_analyzer。工具有 biome、prettier、stylua、pylint。
+Mason 会装这些语言服务器：lua_ls、ts_ls、cssls、tailwindcss、gopls、astro、emmet、marksman、rust_analyzer、jsonls、yamlls。工具有 biome、prettier、stylua。
 
 ### Git
 

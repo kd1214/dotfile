@@ -2,6 +2,7 @@ return {
   -- Setup Folding with nvim-ufo
   {
     "kevinhwang91/nvim-ufo",
+    event = "BufReadPost",
     dependencies = {
       "kevinhwang91/promise-async",
     },
@@ -16,14 +17,9 @@ return {
         open_fold_hl_timeout = 0, -- Disable highlight timeout after opening
       })
 
-      vim.o.foldenable = true
-      vim.o.foldcolumn = "0" -- '0' is not bad
-      vim.o.foldlevel = 99 -- Using ufo provider need a large value, feel free to decrease the value
-      vim.o.foldlevelstart = 99
-
-      -- za to fold at cursor location is already enabled
-      vim.keymap.set("n", "zR", require("ufo").openAllFolds)
-      vim.keymap.set("n", "zM", require("ufo").closeAllFolds)
+      -- Fold options live in core/options.lua; za already toggles at cursor.
+      vim.keymap.set("n", "zR", require("ufo").openAllFolds, { desc = "Open all folds" })
+      vim.keymap.set("n", "zM", require("ufo").closeAllFolds, { desc = "Close all folds" })
     end,
   },
 }

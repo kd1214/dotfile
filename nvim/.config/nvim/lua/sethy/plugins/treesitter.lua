@@ -23,6 +23,9 @@ return {
         "svelte",
         "graphql",
         "bash",
+        "lua",
+        "markdown",
+        "markdown_inline",
         "vim",
         "dockerfile",
         "gitignore",
@@ -31,6 +34,8 @@ return {
         "c",
         "java",
         "rust",
+        "toml",
+        "diff",
         "ron",
         "regex",
       }
@@ -45,6 +50,7 @@ return {
 
       -- Safe FileType autocmd for highlighting + indentation
       vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("SetyTreesitter", { clear = true }),
         pattern = "*",
         callback = function(args)
           local buf = args.buf
@@ -56,10 +62,10 @@ return {
           end
 
           -- start treesitter safely
-          pcall(vim.treesitter.start, buf, lang)
+          local ok = pcall(vim.treesitter.start, buf, lang)
 
-          -- enable indentation (skip yaml/markdown)
-          if ft ~= "yaml" and ft ~= "markdown" then
+          -- enable indentation only when treesitter started (skip yaml/markdown)
+          if ok and ft ~= "yaml" and ft ~= "markdown" then
             vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
             vim.bo[buf].smartindent = false
             vim.bo[buf].cindent = false
@@ -67,6 +73,83 @@ return {
         end,
       })
     end,
+  },
+  -- NOTE: Treesitter textobjects queries (used by mini.ai) and jump motions
+  {
+    "nvim-treesitter/nvim-treesitter-textobjects",
+    branch = "main",
+    event = "VeryLazy",
+    opts = {
+      move = {
+        set_jumps = true,
+      },
+    },
+    keys = {
+      {
+        "]f",
+        function()
+          require("nvim-treesitter-textobjects.move").goto_next_start("@function.outer", "textobjects")
+        end,
+        mode = { "n", "x", "o" },
+        desc = "Next function start",
+      },
+      {
+        "[f",
+        function()
+          require("nvim-treesitter-textobjects.move").goto_previous_start("@function.outer", "textobjects")
+        end,
+        mode = { "n", "x", "o" },
+        desc = "Prev function start",
+      },
+      {
+        "]F",
+        function()
+          require("nvim-treesitter-textobjects.move").goto_next_end("@function.outer", "textobjects")
+        end,
+        mode = { "n", "x", "o" },
+        desc = "Next function end",
+      },
+      {
+        "[F",
+        function()
+          require("nvim-treesitter-textobjects.move").goto_previous_end("@function.outer", "textobjects")
+        end,
+        mode = { "n", "x", "o" },
+        desc = "Prev function end",
+      },
+      {
+        "]a",
+        function()
+          require("nvim-treesitter-textobjects.move").goto_next_start("@parameter.inner", "textobjects")
+        end,
+        mode = { "n", "x", "o" },
+        desc = "Next argument",
+      },
+      {
+        "[a",
+        function()
+          require("nvim-treesitter-textobjects.move").goto_previous_start("@parameter.inner", "textobjects")
+        end,
+        mode = { "n", "x", "o" },
+        desc = "Prev argument",
+      },
+      {
+        "]C",
+        function()
+          require("nvim-treesitter-textobjects.move").goto_next_start("@class.outer", "textobjects")
+        end,
+        mode = { "n", "x", "o" },
+        desc = "Next class",
+      },
+      {
+        "[C",
+        function()
+          require("nvim-treesitter-textobjects.move").goto_previous_start("@class.outer", "textobjects")
+        end,
+        mode = { "n", "x", "o" },
+        desc = "Prev class",
+      },
+    },
   },
   -- NOTE: js,ts,jsx,tsx Auto Close Tags
   {

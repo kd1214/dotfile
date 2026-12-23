@@ -20,6 +20,7 @@ dotfiles/
 ├── nvim/           ~/.config/nvim
 ├── starship/       ~/.config/starship
 ├── opencode/       ~/.config/opencode
+├── agy/            ~/.gemini/antigravity-cli/themes (agy CLI 的 Linkarzu 主题)
 ├── rime/             ~/Library/Rime (鼠须管主题)
 ├── rex/            ~/.config/rex
 ├── aerospace/      ~/.config/aerospace
@@ -49,7 +50,7 @@ exec zsh
 
 ```bash
 cd ~/dotfiles
-stow -R -t ~ zsh git sheldon nvim starship opencode lazygit \
+stow -R -t ~ zsh git sheldon nvim starship opencode agy lazygit \
   rex aerospace karabiner sketchybar borders zed \
   fastfetch bat cliamp yazi mactop rime
 ```
@@ -124,7 +125,7 @@ Rex 是终端，自带多路复用。前缀是 `Ctrl+Space`，再按下一个键
 | 最近文件 / 项目 | `Space f r` / `Space f p` | `Space f r` 已打开的标签 / `Space f p` |
 | 文件树 | `Space e` | `Space e` 开关右侧栏 |
 | 悬浮文档 | `K` | `K` |
-| 函数签名 | 插入模式 `Ctrl+s` 或 `Ctrl+h` | 同样 |
+| 函数签名 | 插入模式 `Ctrl+s` | 插入模式 `Ctrl+s` 或 `Ctrl+h` |
 | 定义 / 引用 | `g d` / `g r r` | 同样 |
 | 重命名 / 代码动作 | `Space c r` / `Space c a` | 同样 |
 | 格式化 | `Space c f` | `Space c f` |
@@ -244,7 +245,7 @@ Rex 是唯一的例外：它不在 Homebrew 上，去 <https://superlogical.com/
 
 ```bash
 cd ~/dotfiles
-stow -D -t ~ zsh git sheldon nvim starship opencode lazygit \
+stow -D -t ~ zsh git sheldon nvim starship opencode agy lazygit \
   rex aerospace karabiner sketchybar borders zed \
   fastfetch bat cliamp yazi mactop rime
 ```

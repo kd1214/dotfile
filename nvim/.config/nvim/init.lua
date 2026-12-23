@@ -1,3 +1,6 @@
+-- Enable Lua module bytecode cache before loading core modules.
+vim.loader.enable()
+
 -- Remote plugins are unused. These silence the optional provider warnings.
 vim.g.loaded_python3_provider = 0
 vim.g.loaded_node_provider = 0
@@ -13,6 +16,8 @@ pcall(function()
   vim.fn.chanclose(channel)
   vim.env.http_proxy = "http://127.0.0.1:7890"
   vim.env.https_proxy = "http://127.0.0.1:7890"
+  vim.env.no_proxy = "localhost,127.0.0.1,::1"
+  vim.env.NO_PROXY = "localhost,127.0.0.1,::1"
 end)
 
 require("sethy.core")

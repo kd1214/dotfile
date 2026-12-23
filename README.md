@@ -20,6 +20,7 @@ dotfiles/
 ├── nvim/           ~/.config/nvim
 ├── starship/       ~/.config/starship
 ├── opencode/       ~/.config/opencode
+├── agy/            ~/.gemini/antigravity-cli/themes (Linkarzu theme for agy CLI)
 ├── rime/             ~/Library/Rime (Squirrel theme)
 ├── rex/            ~/.config/rex
 ├── aerospace/      ~/.config/aerospace
@@ -49,7 +50,7 @@ To link packages without the rest of the installer:
 
 ```bash
 cd ~/dotfiles
-stow -R -t ~ zsh git sheldon nvim starship opencode lazygit \
+stow -R -t ~ zsh git sheldon nvim starship opencode agy lazygit \
   rex aerospace karabiner sketchybar borders zed \
   fastfetch bat cliamp yazi mactop rime
 ```
@@ -124,7 +125,7 @@ Both are normal mode. In Neovim, `Space s k` searches every keymap. The full lis
 | Recent files / projects | `Space f r` / `Space f p` | `Space f r` open tabs / `Space f p` |
 | File tree | `Space e` | `Space e` toggles the right dock |
 | Hover | `K` | `K` |
-| Signature help | `Ctrl+s` or `Ctrl+h` in insert | same |
+| Signature help | `Ctrl+s` in insert | `Ctrl+s` or `Ctrl+h` in insert |
 | Definition / references | `g d` / `g r r` | same |
 | Rename / code action | `Space c r` / `Space c a` | same |
 | Format | `Space c f` | `Space c f` |
@@ -244,7 +245,7 @@ Rex is the one exception: it is not on Homebrew. Download it from <https://super
 
 ```bash
 cd ~/dotfiles
-stow -D -t ~ zsh git sheldon nvim starship opencode lazygit \
+stow -D -t ~ zsh git sheldon nvim starship opencode agy lazygit \
   rex aerospace karabiner sketchybar borders zed \
   fastfetch bat cliamp yazi mactop rime
 ```

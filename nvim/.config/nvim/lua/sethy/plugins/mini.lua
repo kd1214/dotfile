@@ -11,6 +11,28 @@ return {
     end,
   },
   {
+    "nvim-mini/mini.ai",
+    event = "VeryLazy",
+    opts = function()
+      local ai = require("mini.ai")
+      return {
+        n_lines = 500,
+        custom_textobjects = {
+          o = ai.gen_spec.treesitter({ -- code block
+            a = { "@block.outer", "@conditional.outer", "@loop.outer" },
+            i = { "@block.inner", "@conditional.inner", "@loop.inner" },
+          }),
+          f = ai.gen_spec.treesitter({ a = "@function.outer", i = "@function.inner" }), -- function
+          c = ai.gen_spec.treesitter({ a = "@class.outer", i = "@class.inner" }), -- class
+          t = { "<([%p%w]-)%f[^<%w][^<>]->.-</%1>", "^<.->().*()</[^/]->$" }, -- tags
+          d = { "%f[%d]%d+" }, -- digits
+          u = ai.gen_spec.function_call(), -- u for "Usage"
+          U = ai.gen_spec.function_call({ name_pattern = "[%w_]" }), -- without dot in function name
+        },
+      }
+    end,
+  },
+  {
     "nvim-mini/mini.pairs",
     event = "InsertEnter",
     opts = {},
@@ -36,42 +58,36 @@ return {
       },
     },
   },
-  -- Get rid of whitespace
+  -- Get rid of whitespace (highlight disabled via MiniTrailspace = {} in colorscheme.lua)
   {
     "nvim-mini/mini.trailspace",
-    event = { "BufReadPost", "BufNewFile" },
-    config = function()
-      local miniTrailspace = require("mini.trailspace")
-
-      miniTrailspace.setup({
-        only_in_normal_buffers = true,
-      })
-      vim.keymap.set("n", "<leader>cw", function()
-        miniTrailspace.trim()
-      end, { desc = "Erase Whitespace" })
-
-      -- Ensure highlight never reappears by removing it on CursorMoved
-      vim.api.nvim_create_autocmd("CursorMoved", {
-        pattern = "*",
-        callback = function()
-          require("mini.trailspace").unhighlight()
+    keys = {
+      {
+        "<leader>cw",
+        function()
+          require("mini.trailspace").trim()
         end,
-      })
-    end,
+        desc = "Erase Whitespace",
+      },
+    },
+    opts = {
+      only_in_normal_buffers = true,
+    },
   },
   -- Split & join
   {
     "nvim-mini/mini.splitjoin",
-    config = function()
-      local miniSplitJoin = require("mini.splitjoin")
-      miniSplitJoin.setup({
-        mappings = { toggle = "gS" },
-      })
-    end,
+    keys = {
+      { "gS", desc = "Split/Join" },
+    },
+    opts = {
+      mappings = { toggle = "gS" },
+    },
   },
   -- Mini Notify
   {
     "nvim-mini/mini.notify",
+    event = "VeryLazy",
     config = function()
       require("mini.notify").setup({
         content = {

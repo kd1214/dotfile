@@ -19,16 +19,27 @@ vim.opt.undodir = vim.fn.stdpath("data") .. "/undodir"
 vim.opt.undofile = true
 
 -- search
+vim.opt.ignorecase = true
+vim.opt.smartcase = true
 vim.opt.inccommand = "split"
 
 -- UI
+vim.opt.cursorline = true
+vim.opt.confirm = true
+vim.opt.smoothscroll = true
+vim.opt.jumpoptions = "view"
+vim.opt.timeoutlen = 300
+vim.opt.shortmess:append("I")
 vim.opt.scrolloff = 8
 vim.opt.signcolumn = "yes"
+vim.opt.showcmd = false
+vim.o.winborder = "rounded"
 
 -- folding
 vim.o.foldenable = true
 vim.o.foldmethod = "manual"
 vim.o.foldlevel = 99
+vim.o.foldlevelstart = 99
 vim.o.foldcolumn = "0"
 
 -- window splits
@@ -82,7 +93,8 @@ function _G.SetyWinbar()
   vim.wo.winbar = "%#WinBar1#%m %#WinBar3#" .. name .. "%*%=%#WinBar1#" .. shorten_path(dir)
 end
 
-vim.api.nvim_create_autocmd({ "WinEnter", "BufEnter" }, {
+vim.api.nvim_create_autocmd({ "WinEnter", "BufEnter", "BufFilePost" }, {
+  group = vim.api.nvim_create_augroup("SetyWinbar", { clear = true }),
   desc = "Update the winbar",
   callback = _G.SetyWinbar,
 })
@@ -96,8 +108,9 @@ vim.opt.colorcolumn = "0"
 vim.opt.clipboard:append("unnamedplus")
 vim.opt.mouse = "a"
 
--- Hightlight yanking
+-- Highlight yanking
 vim.api.nvim_create_autocmd("TextYankPost", {
+  group = vim.api.nvim_create_augroup("SetyYankHighlight", { clear = true }),
   desc = "Highlight when yanking (copying) text",
   callback = function()
     vim.hl.on_yank()

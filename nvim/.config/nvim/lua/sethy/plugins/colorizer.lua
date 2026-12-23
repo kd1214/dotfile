@@ -1,6 +1,18 @@
 return {
   {
     "NvChad/nvim-colorizer.lua",
+    ft = {
+      "html",
+      "css",
+      "javascript",
+      "typescript",
+      "javascriptreact",
+      "typescriptreact",
+      "vue",
+      "svelte",
+      "astro",
+      "toml",
+    },
     dependencies = { "nvim-treesitter/nvim-treesitter" },
     config = function()
       local colorizer = require("colorizer")

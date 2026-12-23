@@ -3,6 +3,14 @@ return {
   dependencies = { "folke/todo-comments.nvim" },
   opts = {
     focus = true,
+    modes = {
+      diagnostics = {
+        -- Hide HINT-level noise (e.g. rust-analyzer secondary spans/notes) by default.
+        filter = {
+          ["not"] = { severity = vim.diagnostic.severity.HINT },
+        },
+      },
+    },
   },
   cmd = "Trouble",
   keys = {

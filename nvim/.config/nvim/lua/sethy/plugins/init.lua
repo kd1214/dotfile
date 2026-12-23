@@ -1,5 +1,5 @@
 return {
-  "nvim-lua/plenary.nvim", --  multiple plugins need
+  { "nvim-lua/plenary.nvim", lazy = true }, -- multiple plugins need
   -- fixes undefined globals
   {
     "folke/lazydev.nvim",

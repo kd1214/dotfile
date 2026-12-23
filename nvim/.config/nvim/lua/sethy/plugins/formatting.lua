@@ -47,18 +47,6 @@ return {
       end,
     })
 
-    -- Configure individual formatters
-    conform.formatters.prettier = {
-      args = {
-        "--stdin-filepath",
-        "$FILENAME",
-        "--tab-width",
-        "4",
-        "--use-tabs",
-        "false",
-      },
-    }
-
     vim.keymap.set({ "n", "v" }, "<leader>cf", function()
       conform.format({
         lsp_format = "fallback",

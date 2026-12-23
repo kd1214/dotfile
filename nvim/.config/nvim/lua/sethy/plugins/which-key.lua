@@ -14,6 +14,7 @@ return {
       { "<leader>f", group = "Find" },
       { "<leader>g", group = "Git" },
       { "<leader>gh", group = "Hunks" },
+      { "<leader>q", group = "Session" },
       { "<leader>r", group = "Restart" },
       { "<leader>s", group = "Search" },
       { "<leader>u", group = "UI" },
@@ -40,6 +41,7 @@ return {
     toggle.diagnostics():map("<leader>ud")
     toggle.indent():map("<leader>ug")
     toggle.dim():map("<leader>uD")
+    toggle.zoom():map("<leader>wm")
     toggle
       .new({
         id = "format_buffer",

@@ -5,32 +5,7 @@ return {
     lazy = false,
     priority = 1000,
     config = function()
-      local c = {
-				pink = "#fca6ff",
-				green = "#37f499",
-				cyan = "#04d1f9",
-				purple = "#987afb",
-				yellow = "#9ad900",
-				orange = "#05ff23",
-				codeblock = "#1f1f1f",
-				red = "#e58f2a",
-				comment = "#b7bfce",
-				bg = "#0a0a0a",
-				error = "#f16c75",
-				warn = "#f1fc79",
-				cursorline = "#3d3d3d",
-				fg = "#ffffff",
-				selection = "#e9b3fd",
-				status = "#141414",
-				h1 = "#2d244b",
-				h2 = "#10492d",
-				h3 = "#013e4a",
-				h4 = "#4b314c",
-				h5 = "#1e2b00",
-				h6 = "#2d1c08",
-				cursor = "#f94dff",
-				heading_fg = "#0d1116"
-      }
+      local c = require("sethy.palette")
 
       require("eldritch").setup({
         transparent = true,
@@ -122,11 +97,12 @@ return {
             Visual = { bg = c.selection, fg = c.bg },
             PreProc = { fg = c.orange },
             ["@operator"] = { fg = c.green },
-            DiagnosticVirtualTextError = { bg = c.error, fg = c.bg },
-            DiagnosticVirtualTextWarn = { bg = c.h4, fg = c.bg },
-            DiagnosticVirtualTextInfo = { bg = c.h1, fg = c.bg },
-            DiagnosticVirtualTextHint = { bg = c.green, fg = c.bg },
-            DiagnosticVirtualTextOk = { bg = c.selection, fg = c.bg },
+            -- Inline diagnostics are text-only, matching the signs. No pill backgrounds.
+            DiagnosticVirtualTextError = { bg = "NONE", fg = c.error },
+            DiagnosticVirtualTextWarn = { bg = "NONE", fg = c.warn },
+            DiagnosticVirtualTextInfo = { bg = "NONE", fg = c.cyan },
+            DiagnosticVirtualTextHint = { bg = "NONE", fg = c.green },
+            DiagnosticVirtualTextOk = { bg = "NONE", fg = c.green },
             DiagnosticInfo = { fg = c.cyan },
             DiagnosticHint = { fg = c.green },
             -- Eldritch paints inlay hints as a cyan chip. Use the comment color, no background.
@@ -140,6 +116,7 @@ return {
             MiniIconsYellow = { fg = c.yellow },
             MiniIconsOrange = { fg = c.red },
             MiniIconsRed = { fg = c.error },
+            MiniTrailspace = {},
             DiagnosticWarn = { fg = c.warn },
             DiagnosticOk = { fg = c.purple },
             DiagnosticError = { fg = c.error },
@@ -181,8 +158,15 @@ return {
             mapped[name .. "Footer"] = picker_border
             mapped[name .. "CursorLine"] = picker_line
           end
+          local heading_accents = { c.purple, c.green, c.cyan, c.pink, c.yellow, c.red }
           for i, bg in ipairs({ c.h1, c.h2, c.h3, c.h4, c.h5, c.h6 }) do
             mapped["Headline" .. i .. "Bg"] = { fg = c.heading_fg, bg = bg }
+            mapped["Headline" .. i .. "Fg"] = { fg = heading_accents[i], bold = true }
+            mapped["@markup.heading." .. i .. ".markdown"] = {
+              fg = c.heading_fg,
+              bg = heading_accents[i],
+              bold = true,
+            }
           end
           for group, props in pairs(mapped) do
             hl[group] = props

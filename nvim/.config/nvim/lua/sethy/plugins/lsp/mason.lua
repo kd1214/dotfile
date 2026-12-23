@@ -1,10 +1,9 @@
 return {
   "mason-org/mason.nvim",
-  lazy = false,
+  cmd = { "Mason", "MasonUpdate", "MasonInstall", "MasonUninstall", "MasonLog" },
   dependencies = {
     "mason-org/mason-lspconfig.nvim",
     "WhoIsSethDaniel/mason-tool-installer.nvim",
-    "neovim/nvim-lspconfig",
   },
   config = function()
     -- import mason and mason_lspconfig
@@ -36,6 +35,8 @@ return {
         "emmet_language_server",
         "marksman",
         "rust_analyzer",
+        "jsonls",
+        "yamlls",
       },
     })
 
@@ -44,7 +45,6 @@ return {
         "biome",
         "prettier",
         "stylua",
-        "pylint",
       },
     })
   end,

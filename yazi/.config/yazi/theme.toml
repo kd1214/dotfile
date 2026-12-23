@@ -24,6 +24,6 @@ unset_main = { fg = "#0a0a0a", bg = "#f16c75", bold = true }
 unset_alt = { fg = "#f16c75", bg = "#1f1f1f" }
 [filetype]
 rules = [
-    { name = "*", fg = "#b7bfce" },
-    { name = "*/", fg = "#04d1f9" },
+    { url = "*/", fg = "#04d1f9" },
+    { url = "*", fg = "#b7bfce" },
 ]

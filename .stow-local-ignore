@@ -1,5 +1,6 @@
 ^/install\.sh
 ^/Brewfile
+^/justfile
 ^/AGENTS\.md
 ^/\.editorconfig
 ^/\.stow-local-ignore

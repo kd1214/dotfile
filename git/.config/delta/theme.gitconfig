@@ -1,0 +1,9 @@
+# GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py
+[delta]
+  line-numbers-minus-style = "#f16c75"
+  line-numbers-plus-style = "#37f499"
+  line-numbers-left-style = "#6a7380"
+  hunk-header-style = "#04d1f9" "#1f1f1f"
+  hunk-header-decoration-style = "#04d1f9" ul
+  file-style = "#fca6ff" ul
+  commit-style = "#9ad900" bold

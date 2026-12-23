@@ -24,16 +24,19 @@ fi
 echo "Installing packages..."
 brew bundle --file="$DOTFILES_DIR/Brewfile"
 
+echo "Stowing packages..."
+# Pre-create directories where tools write runtime logs/state so Stow symlinks
+# individual files instead of folding the entire directory into the dotfiles repo.
+mkdir -p "$HOME/.config/cliamp" "$HOME/.mactop" "$HOME/.config/rex"
+stow --no-folding -R -t "$HOME" \
+  zsh git sheldon nvim starship opencode agy lazygit \
+  rex aerospace karabiner sketchybar borders zed \
+  fastfetch bat cliamp yazi mactop rime
+
 if command -v sheldon &>/dev/null; then
   echo "Locking Sheldon plugins..."
   sheldon lock --update
 fi
-
-echo "Stowing packages..."
-stow -R -t "$HOME" \
-  zsh git sheldon nvim starship opencode lazygit \
-  rex aerospace karabiner sketchybar borders zed \
-  fastfetch bat cliamp yazi mactop rime
 
 # sketchybarrc skips the CPU/GPU/RAM items when this binary is missing.
 echo "Building sketchybar helper..."

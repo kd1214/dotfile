@@ -2,7 +2,9 @@ return {
   "neovim/nvim-lspconfig",
   event = { "BufReadPre", "BufNewFile" },
   dependencies = {
+    "mason-org/mason.nvim",
     "saghen/blink.cmp",
+    { "b0o/SchemaStore.nvim", lazy = true },
   },
   config = function()
     -- NOTE: LSP Custom Keybinds
@@ -55,42 +57,94 @@ return {
 
         opts.desc = "Hover"
         vim.keymap.set("n", "K", function()
-          vim.lsp.buf.hover({ border = "rounded" })
+          vim.lsp.buf.hover()
         end, opts)
 
         opts.desc = "Signature help"
-        vim.keymap.set("i", "<C-h>", function()
-          vim.lsp.buf.signature_help()
-        end, opts)
         vim.keymap.set("i", "<C-s>", function()
           vim.lsp.buf.signature_help()
         end, opts)
 
-        vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
+        local client = vim.lsp.get_client_by_id(ev.data.client_id)
+        if client and client:supports_method("textDocument/inlayHint") then
+          vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
+        end
       end,
     })
 
     -- NOTE: Diagnostic Setup
     -- Define sign icons for each severity
     local signs = {
-      [vim.diagnostic.severity.ERROR] = " ",
-      [vim.diagnostic.severity.WARN] = " ",
+      [vim.diagnostic.severity.ERROR] = "󰅙 ",
+      [vim.diagnostic.severity.WARN] = "󰀪 ",
       [vim.diagnostic.severity.HINT] = "󰠠 ",
-      [vim.diagnostic.severity.INFO] = " ",
+      [vim.diagnostic.severity.INFO] = "󰈐 ",
+    }
+    local float_hl = {
+      [vim.diagnostic.severity.ERROR] = "DiagnosticFloatingError",
+      [vim.diagnostic.severity.WARN] = "DiagnosticFloatingWarn",
+      [vim.diagnostic.severity.HINT] = "DiagnosticFloatingHint",
+      [vim.diagnostic.severity.INFO] = "DiagnosticFloatingInfo",
     }
     -- update diagnostic config function
     vim.diagnostic.config({
-      signs = { text = signs },
-      virtual_text = true,
-      underline = true,
+      severity_sort = true,
+      signs = {
+        text = signs,
+        severity = { min = vim.diagnostic.severity.INFO },
+      },
+      -- Keep code lines clean and unshifted; full diagnostics appear in a K-style float.
+      virtual_text = false,
+      virtual_lines = false,
+      underline = {
+        severity = { min = vim.diagnostic.severity.INFO },
+      },
       update_in_insert = false,
       float = {
-        focusable = false,
+        focusable = true,
         style = "minimal",
         border = "rounded",
         source = true,
+        header = "",
+        max_width = 80,
+        prefix = function(diag)
+          return signs[diag.severity] or "", float_hl[diag.severity]
+        end,
       },
     })
+
+    -- Auto-open a K-style diagnostic float on CursorHold without shifting code lines.
+    vim.api.nvim_create_autocmd("CursorHold", {
+      group = vim.api.nvim_create_augroup("UserDiagnosticFloat", { clear = true }),
+      callback = function()
+        if not vim.diagnostic.is_enabled({ bufnr = 0 }) then
+          return
+        end
+        -- Skip when inside a float or when an LSP preview float (e.g. K hover) is open.
+        if vim.api.nvim_win_get_config(0).relative ~= "" then
+          return
+        end
+        local existing_float = vim.b.lsp_floating_preview
+        if existing_float and vim.api.nvim_win_is_valid(existing_float) then
+          return
+        end
+        vim.diagnostic.open_float({
+          scope = "line",
+          severity = { min = vim.diagnostic.severity.INFO },
+          focusable = false,
+          focus_id = "diag_hover",
+          close_events = { "BufLeave", "CursorMoved", "InsertEnter", "FocusLost" },
+        })
+      end,
+    })
+
+    -- Jump between ERROR diagnostics only (skipping warnings/info/hints).
+    vim.keymap.set("n", "]e", function()
+      vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.ERROR })
+    end, { desc = "Next error" })
+    vim.keymap.set("n", "[e", function()
+      vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR })
+    end, { desc = "Prev error" })
 
     -- NOTE: Setup servers
     local capabilities = vim.lsp.protocol.make_client_capabilities()
@@ -103,21 +157,12 @@ return {
     })
 
     -- Configure and enable LSP servers
-    -- lua_ls
+    -- lua_ls (workspace library & vim globals are managed by lazydev.nvim)
     vim.lsp.config("lua_ls", {
       settings = {
         Lua = {
-          diagnostics = {
-            globals = { "vim" },
-          },
           completion = {
             callSnippet = "Replace",
-          },
-          workspace = {
-            library = {
-              [vim.fn.expand("$VIMRUNTIME/lua")] = true,
-              [vim.fn.stdpath("config") .. "/lua"] = true,
-            },
           },
         },
       },
@@ -257,6 +302,29 @@ return {
       },
     })
 
+    -- jsonls (with SchemaStore)
+    vim.lsp.config("jsonls", {
+      settings = {
+        json = {
+          schemas = require("schemastore").json.schemas(),
+          validate = { enable = true },
+        },
+      },
+    })
+
+    -- yamlls (with SchemaStore)
+    vim.lsp.config("yamlls", {
+      settings = {
+        yaml = {
+          schemaStore = {
+            enable = false,
+            url = "",
+          },
+          schemas = require("schemastore").yaml.schemas(),
+        },
+      },
+    })
+
     -- Instead of using mason enable all configured LSP via `automatic_enable=true`
     -- Prefer more control by enable manual server call below via vim.lsp.enable("")
     -- mason config: lua/sethy/plugins/lsp/mason.lua:22
@@ -269,6 +337,8 @@ return {
       "astro",
       "tailwindcss",
       "marksman",
+      "jsonls",
+      "yamlls",
     })
   end,
 }

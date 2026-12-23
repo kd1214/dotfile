@@ -1,23 +1,25 @@
 return {
   "nvim-lualine/lualine.nvim",
+  event = "VeryLazy",
   config = function()
     local lualine = require("lualine")
     local lazy_status = require("lazy.status") -- to configure lazy pending updates count
+    local c = require("sethy.palette")
 
     local colors = {
-      bg = "#0a0a0a",
+      bg = c.bg,
       -- NONE follows the terminal, so the bar glasses with the window.
       -- The mode pill keeps its own color and stays solid.
       surface = "NONE",
-      fg = "#ffffff",
-      grey = "#b7bfce",
-      green = "#37f499",
-      cyan = "#04d1f9",
-      purple = "#987afb",
-      red = "#e58f2a",
-      yellow = "#9ad900",
-      error = "#f16c75",
-      warn = "#f1fc79",
+      fg = c.fg,
+      grey = c.comment,
+      green = c.green,
+      cyan = c.cyan,
+      purple = c.purple,
+      red = c.red,
+      yellow = c.yellow,
+      error = c.error,
+      warn = c.warn,
     }
     local my_lualine_theme = {
       normal = {
@@ -63,8 +65,8 @@ return {
     local diagnostics = {
       "diagnostics",
       sources = { "nvim_diagnostic" },
-      sections = { "error", "warn", "info", "hint" },
-      symbols = { error = " ", warn = " ", info = " ", hint = "󰠠 " },
+      sections = { "error", "warn", "info" },
+      symbols = { error = "󰅙 ", warn = "󰀪 ", info = "󰈐 ", hint = "󰠠 " },
       colored = true,
       update_in_insert = false,
       always_visible = false,
@@ -78,8 +80,8 @@ return {
 
     local branch = {
       "branch",
-      icon = { "", color = { fg = "#04d1f9" } },
-      separator = { right = "" },
+      icon = { "", color = { fg = colors.cyan } },
+      separator = { right = " " },
     }
 
     lualine.setup({

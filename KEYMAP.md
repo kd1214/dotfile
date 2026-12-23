@@ -16,10 +16,10 @@ Neovim 的日常用法在 `nvim/.config/nvim/USAGE.md`。
 | 全文搜索 | `Space /` 或 `Space s g` | 同样 |
 | 搜光标下的词 | `Space s w` | `Space s w` 打开项目搜索 |
 | 当前文件的符号 | `Space s s` | `Space s s` 打开大纲 |
-| 整个项目的符号 | `Space s S` | 大纲仍是当前文件 |
+| 整个项目的符号 | `Space s S` | 同样 |
 | 最近文件 | `Space f r` | `Space f r` 列出已打开的标签 |
 | 最近项目 | `Space f p` | `Space f p` |
-| 切换缓冲 / 标签 | `Space ,` 或 `Space f b`，`]b` / `[b` 按顺序翻 | `Space ,` 或 `Space f b` |
+| 切换缓冲 / 标签 | `Space ,` 或 `Space f b`，`]b` / `[b` 按顺序翻 | 同样 |
 | 项目树 | `Space e` | `Space e` 开关右侧栏 |
 | 改名、新建、删除 | 项目树里 `r` / `a` / `d` | 项目面板里 `r` / `a` / `d` |
 | 跳到定义 | `gd` | `gd` |
@@ -32,8 +32,8 @@ Neovim 的日常用法在 `nvim/.config/nvim/USAGE.md`。
 | 代码动作 | `Space c a`，或 `gra` | 同样 |
 | 格式化 | 保存时自动做；手动是 `Space c f` | 同样 |
 | 这一行的诊断 | `Space c d` | `Space c d` 打开当前文件的诊断 |
-| 诊断之间跳 | `]d` / `[d` | 同样 |
-| 诊断列表 | `Space x x` 整个项目，`Space x X` 当前文件 | 诊断面板 |
+| 诊断之间跳 | `]d` / `[d`（全部），`]e` / `[e`（仅错误） | 同样 |
+| 诊断列表 | `Space x x` 整个项目，`Space x X` 当前文件 | 同样 |
 | 行 blame | `Space g b` | `Space g b` |
 | 当前 diff | `Space g d` 列出改动块 | `Space g d` 展开光标处的 diff |
 | Lazygit | `Space g g` 打开，再按一次藏起；里面按 `q` 退出 | 右侧 Git 面板 |
@@ -61,13 +61,18 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 | `gri` | 实现 |
 | `grt` | 类型定义 |
 | `]d` / `[d` | 下一条 / 上一条诊断 |
+| `]e` / `[e` | 下一条 / 上一条错误（仅 ERROR） |
 | `]b` / `[b` | 下一个 / 上一个缓冲区 |
+| `]]` / `[[` | 当前文件的下一个 / 上一个同名符号引用 |
+| `]f` / `[f` | 下一个 / 上一个函数（`F` 跳到函数尾，`a` 跳参数，`C` 跳类） |
+| `af` / `if` 等 | 增强文本对象（函数、类 `ac`/`ic`、参数 `aa`/`ia`、下一个引号 `in"`） |
+| 终端内 `Esc Esc` | 退出终端输入模式（`Ctrl-h/j/k/l` 可直接切窗格） |
 | `gf` | 打开光标下的路径 |
 | `Ctrl-w f` | 在分屏里打开光标下的文件 |
 | `Ctrl-h/j/k/l` | 左 / 下 / 上 / 右窗格 |
 | `Alt-j` / `Alt-k` | 下移 / 上移行或选区。可视模式的 `J` 仍然是合并行 |
-| 插入模式 `Ctrl-s` 或 `Ctrl-h` | 函数签名 |
-| `Ctrl-y` | 接受补全。`Ctrl-n` / `Ctrl-p` 选择，`Ctrl-e` 关闭 |
+| 插入模式 `Ctrl-s` | 函数签名 |
+| `Tab` / `Enter` | 接受补全。`Ctrl-n` / `Ctrl-p` 选择，`Ctrl-e` 关闭 |
 | `s` / `S` | 打两个字符跳过去 / 按语法节点跳 |
 | `gcc` / `gc` | 注释当前行 / 选区 |
 | `gt` / `gT` | 下一个 / 上一个标签页 |
@@ -98,7 +103,7 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 | `s` 搜索 | `sg` | 全文搜索 | 都有 |
 | | `sw` | 光标下的词 | 都有 |
 | | `ss` | 当前文件的符号 | 都有 |
-| | `sS` | 整个项目的符号 | Neovim |
+| | `sS` | 整个项目的符号 | 都有 |
 | | `sc` | 搜 Neovim 命令 | Neovim |
 | | `sk` | 搜键位 | Neovim |
 | | `sh` | 帮助 | Neovim |
@@ -125,7 +130,7 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 | | `ghp` | 预览 hunk | Neovim |
 | | `ghd` / `ghD` | 和索引比 / 和上一提交比 | Neovim |
 | | `ghB` | 开关行内 blame | Neovim |
-| | `]h` / `[h` | 下一个 / 上一个 hunk | Neovim |
+| | `]h` / `[h` | 下一个 / 上一个 hunk | 都有 |
 | `w` 窗口 | `w\|` | 左右分屏 | 都有 |
 | | `w-` | 上下分屏 | 都有 |
 | | `wd` | 关掉当前分屏；Zed 里关掉当前标签 | 都有 |
@@ -133,9 +138,9 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 | `<tab>` | `<tab>` | 新建标签页 | Neovim |
 | | `]` / `[` | 下一个 / 上一个 | Neovim |
 | | `d` | 关闭 | Neovim |
-| `b` 缓冲 | `bb` | 切到上一个缓冲，和 `Ctrl-6` 相同 | Neovim |
-| | `bd` | 关掉当前缓冲，窗格还在 | Neovim |
-| | `bo` | 关掉其它缓冲 | Neovim |
+| `b` 缓冲 | `bb` | 切到上一个缓冲，和 `Ctrl-6` 相同 | 都有 |
+| | `bd` | 关掉当前缓冲，窗格还在 | 都有 |
+| | `bo` | 关掉其它缓冲 | 都有 |
 | 数字 | `1`–`9` | 当前窗格里的前几个标签 | Zed |
 | `u` 界面 | `uh` | 开关行内类型提示 | 都有 |
 | | `us` / `uw` | 拼写 / 自动换行 | Neovim |
@@ -144,9 +149,11 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 | | `ug` / `uD` | 缩进参考线 / 淡化其他代码 | Neovim |
 | | `uT` | 语法高亮 | Neovim |
 | | `uf` / `uF` | 当前文件 / 全局的保存时格式化 | Neovim |
-| `x` | `xx` / `xX` | 工作区 / 当前文件的诊断列表 | Neovim |
+| `x` | `xx` / `xX` | 工作区 / 当前文件的诊断列表 | 都有 |
 | | `xt` | 待办列表 | Neovim |
 | | `xq` / `xl` | quickfix / location list | Neovim |
+| `q` 会话 | `qs` / `qS` | 恢复当前目录会话 / 选择会话 | Neovim |
+| | `ql` / `qd` | 恢复上次会话 / 本次不保存会话 | Neovim |
 | `l` | `l` | 打开 Lazy | Neovim |
 
 当前文件里搜索用 `/`，`n` / `N` 到下一处和上一处，光标保持在屏幕中间。普通模式 `Ctrl-c` 清掉搜索高亮。
@@ -157,6 +164,6 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 
 ## 留下的个人键
 
-`Ctrl-d` / `Ctrl-u` / `n` 之后光标居中。可视模式粘贴时，原来复制的内容还留在寄存器里。`Space X` 给当前文件加上可执行权限。`Space r e` 重启 Neovim。`u` 撤销。Markdown 里的标题和任务键保持原样。
+`Ctrl-d` / `Ctrl-u` / `n` 之后光标居中。可视模式粘贴时，原来复制的内容还留在寄存器里。`Space X` 给当前文件加上可执行权限。`Space r e` 重启 Neovim。`u` 撤销。Markdown 里：`Space h 1`–`6` 切换标题，`Space t c`/`u` 全部任务完成/未完成，`Space m n`/`b`/`c`/`t`/`l` 切换编号、列表、复选框与任务状态。
 
 Zed 里另外留着 `Space c z` 居中布局，以及 `Space m P` 在旁边打开 Markdown 预览。

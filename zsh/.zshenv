@@ -2,4 +2,4 @@
 # This has to run before /etc/zshrc, which sources the Terminal session hook.
 export SHELL_SESSIONS_DISABLE=1
 
-. "$HOME/.cargo/env"
+[[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"

@@ -1,3 +1,5 @@
+local c = require("sethy.palette")
+
 return {
   -- HACK: docs @ https://github.com/folke/snacks.nvim/blob/main/docs
   {
@@ -17,18 +19,18 @@ return {
           gui = {
             nerdFontsVersion = "3",
             theme = {
-              activeBorderColor = { "#37f499", "bold" },
-              inactiveBorderColor = { "#525252" },
-              searchingActiveBorderColor = { "#9ad900", "bold" },
-              optionsTextColor = { "#04d1f9" },
-              selectedLineBgColor = { "#3d3d3d" },
-              inactiveViewSelectedLineBgColor = { "#1f1f1f" },
-              cherryPickedCommitFgColor = { "#37f499" },
-              cherryPickedCommitBgColor = { "#1f1f1f" },
-              markedBaseCommitFgColor = { "#04d1f9" },
-              markedBaseCommitBgColor = { "#1f1f1f" },
-              unstagedChangesColor = { "#f16c75" },
-              defaultFgColor = { "#ffffff" },
+              activeBorderColor = { c.green, "bold" },
+              inactiveBorderColor = { c.scrollbar },
+              searchingActiveBorderColor = { c.yellow, "bold" },
+              optionsTextColor = { c.cyan },
+              selectedLineBgColor = { c.cursorline },
+              inactiveViewSelectedLineBgColor = { c.codeblock },
+              cherryPickedCommitFgColor = { c.green },
+              cherryPickedCommitBgColor = { c.codeblock },
+              markedBaseCommitFgColor = { c.cyan },
+              markedBaseCommitBgColor = { c.codeblock },
+              unstagedChangesColor = { c.error },
+              defaultFgColor = { c.fg },
             },
           },
         },
@@ -44,6 +46,9 @@ return {
         },
       },
       -- Snacks Modules
+      bigfile = {
+        enabled = true,
+      },
       input = {
         enabled = true,
       },
@@ -59,6 +64,12 @@ return {
       quickfile = {
         enabled = true,
         exclude = { "latex" },
+      },
+      terminal = {
+        enabled = true,
+      },
+      words = {
+        enabled = true,
       },
       -- HACK: read picker docs @ https://github.com/folke/snacks.nvim/blob/main/docs/picker.md
       picker = {
@@ -84,6 +95,23 @@ return {
             filename_first = true,
             filename_only = false,
             icon_width = 2,
+          },
+        },
+        icons = {
+          git = {
+            staged    = "✔",
+            added     = "✚",
+            modified  = "✱",
+            deleted   = "✖",
+            renamed   = "➜",
+            unmerged  = "⚑",
+            untracked = "?",
+            ignored   = "⊘",
+          },
+          diagnostics = {
+            Error = "󰅙",
+            Warn = "󰀪",
+            Info = "󰈐",
           },
         },
         layout = {
@@ -298,9 +326,30 @@ return {
       {
         "<leader>fc",
         function()
-          require("snacks").picker.files({ cwd = vim.fn.expand("~/dotfiles/nvim/.config/nvim") })
+          require("snacks").picker.files({ cwd = vim.fn.stdpath("config") })
         end,
         desc = "Find nvim config",
+      },
+      {
+        "<leader>ft",
+        function()
+          require("snacks").terminal.toggle()
+        end,
+        desc = "Toggle terminal",
+      },
+      {
+        "]]",
+        function()
+          require("snacks").words.jump(vim.v.count1)
+        end,
+        desc = "Next reference",
+      },
+      {
+        "[[",
+        function()
+          require("snacks").words.jump(-vim.v.count1)
+        end,
+        desc = "Prev reference",
       },
 
       {

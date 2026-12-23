@@ -13,6 +13,8 @@
       "space f t": "workspace::NewCenterTerminal",
       "space s g": "pane::DeploySearch",
       "space s w": "pane::DeploySearch",
+      "space s S": "project_symbols::Toggle",
+      "space x x": "diagnostics::Deploy",
       "space e": "workspace::ToggleRightDock"
     }
   },
@@ -52,6 +54,12 @@
       "g r t": "editor::GoToTypeDefinition",
       "] d": "editor::GoToDiagnostic",
       "[ d": "editor::GoToPreviousDiagnostic",
+      "] e": ["editor::GoToDiagnostic", { "severity": { "min": "error", "max": "error" } }],
+      "[ e": ["editor::GoToPreviousDiagnostic", { "severity": { "min": "error", "max": "error" } }],
+      "] b": "pane::ActivateNextItem",
+      "[ b": "pane::ActivatePreviousItem",
+      "] h": "editor::GoToHunk",
+      "[ h": "editor::GoToPreviousHunk",
       "space space": "file_finder::Toggle",
       "space /": "pane::DeploySearch",
       "space ,": "tab_switcher::Toggle",
@@ -63,6 +71,12 @@
       "space s g": "pane::DeploySearch",
       "space s w": "pane::DeploySearch",
       "space s s": "outline::Toggle",
+      "space s S": "project_symbols::Toggle",
+      "space x x": "diagnostics::Deploy",
+      "space x X": "diagnostics::DeployCurrentFile",
+      "space b b": "pane::AlternateFile",
+      "space b d": "pane::CloseActiveItem",
+      "space b o": "pane::CloseOtherItems",
       "space e": "workspace::ToggleRightDock",
       "space g b": "git::Blame"
     }

@@ -2,6 +2,7 @@ return {
   {
     "saghen/blink.cmp",
     version = "v1.*",
+    event = { "InsertEnter", "CmdlineEnter" },
     dependencies = {
       "L3MON4D3/LuaSnip",
       "rafamadriz/friendly-snippets",
@@ -12,7 +13,8 @@ return {
           implementation = "prefer_rust",
         },
         keymap = {
-          preset = "default",
+          preset = "super-tab",
+          ["<CR>"] = { "accept", "fallback" },
         },
         completion = {
           menu = {
@@ -39,8 +41,13 @@ return {
           },
         },
         sources = {
-          default = { "lsp", "path", "buffer", "snippets" },
+          default = { "lazydev", "lsp", "path", "buffer", "snippets" },
           providers = {
+            lazydev = {
+              name = "LazyDev",
+              module = "lazydev.integrations.blink",
+              score_offset = 100,
+            },
             lsp = {
               opts = {
                 tailwind_color_icon = "󱓻",
