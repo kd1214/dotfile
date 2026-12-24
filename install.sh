@@ -42,6 +42,10 @@ fi
 echo "Building sketchybar helper..."
 make -C "$DOTFILES_DIR/sketchybar/.config/sketchybar/helper"
 
+# Zero-polling macOS appearance watcher (Auto dark/light mode).
+echo "Installing appearance watcher..."
+bash "$DOTFILES_DIR/theme/install-watcher.sh"
+
 # lazygit on macOS reads ~/Library/Application Support/lazygit/config.yml,
 # not the XDG path. Symlink it so lazygit, snacks.lazygit, and delta all
 # see the same config (including diffRenderers) wherever they look.
@@ -50,7 +54,7 @@ mkdir -p "$HOME/Library/Application Support/lazygit"
 ln -sf "$HOME/.config/lazygit/config.yml" \
     "$HOME/Library/Application Support/lazygit/config.yml"
 
-# delta's linkarzu syntax theme lives in ~/.config/bat/themes/, which is
+# delta's Eldritch Dark syntax theme lives in ~/.config/bat/themes/, which is
 # only visible after `bat cache --build` regenerates bat's theme cache.
 echo "Building bat theme cache..."
 bat cache --build

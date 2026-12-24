@@ -14,13 +14,13 @@ dotfiles/
 ├── Brewfile
 ├── zsh/            ~/.zshrc, ~/.zprofile
 ├── git/            ~/.gitconfig
-├── bat/            ~/.config/bat (Linkarzu theme for bat and delta)
+├── bat/            ~/.config/bat (Eldritch Dark theme for bat and delta)
 ├── lazygit/        ~/.config/lazygit
 ├── sheldon/        ~/.config/sheldon
 ├── nvim/           ~/.config/nvim
 ├── starship/       ~/.config/starship
 ├── opencode/       ~/.config/opencode
-├── agy/            ~/.gemini/antigravity-cli/themes (Linkarzu theme for agy CLI)
+├── agy/            ~/.gemini/antigravity-cli/themes (Eldritch theme for agy CLI)
 ├── rime/             ~/Library/Rime (Squirrel theme)
 ├── rex/            ~/.config/rex
 ├── aerospace/      ~/.config/aerospace
@@ -57,9 +57,9 @@ stow -R -t ~ zsh git sheldon nvim starship opencode agy lazygit \
 
 ## Theme
 
-The palette everywhere is linkarzu's. Rex's theme was imported from the linkarzu Ghostty theme and lives in the Rex app's Settings.
+The palettes are `eldritch-dark` (default) and `eldritch-light` under `theme/palettes/`. Switch with `just theme eldritch-dark` or `just theme eldritch-light`. Rex's theme lives in the Rex app's Settings.
 
-Neovim's active colorscheme is eldritch, with linkarzu's palette and a transparent background. Starship, SketchyBar, and the window borders use the same linkarzu colors.
+Neovim's active colorscheme is eldritch with a transparent background. Zed ships both `Eldritch Dark` and `Eldritch Light` variants. Starship, SketchyBar, and the window borders share the same generated palette.
 
 ## Daily keys
 

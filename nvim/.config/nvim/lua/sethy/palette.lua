@@ -1,28 +1,12 @@
--- GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py
-return {
-  pink = "#fca6ff",
-  green = "#37f499",
-  cyan = "#04d1f9",
-  purple = "#987afb",
-  yellow = "#9ad900",
-  orange = "#05ff23",
-  codeblock = "#1f1f1f",
-  scrollbar = "#525252",
-  red = "#e58f2a",
-  comment = "#b7bfce",
-  bg = "#0a0a0a",
-  error = "#f16c75",
-  warn = "#f1fc79",
-  cursorline = "#3d3d3d",
-  fg = "#ffffff",
-  selection = "#e9b3fd",
-  status = "#141414",
-  h1 = "#2d244b",
-  h2 = "#10492d",
-  h3 = "#013e4a",
-  h4 = "#4b314c",
-  h5 = "#1e2b00",
-  h6 = "#2d1c08",
-  cursor = "#f94dff",
-  heading_fg = "#0d1116",
-}
+-- GENERATED from theme/palettes/ — reads ~/.local/state/theme/current dynamically.
+local state_file = vim.fn.expand("~/.local/state/theme/current")
+local mode = "dark"
+local f = io.open(state_file, "r")
+if f then
+  local val = f:read("*l")
+  f:close()
+  if val == "light" then
+    mode = "light"
+  end
+end
+return require("sethy.palette_" .. mode)

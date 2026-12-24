@@ -10,10 +10,23 @@ stow:
     mkdir -p "$HOME/.config/cliamp" "$HOME/.mactop" "$HOME/.config/rex"
     stow --no-folding -R -t "$HOME" {{ packages }}
 
-# Regenerate all palette-derived files and rebuild bat theme cache
-theme name="":
-    python3 theme/gen.py {{ name }}
+# Regenerate all dark + light palette targets and rebuild bat theme cache
+theme:
+    python3 theme/gen.py
     @if command -v bat >/dev/null 2>&1; then bat cache --build; fi
+    @if command -v theme-switch >/dev/null 2>&1; then theme-switch sync; fi
+
+# Build and install zero-polling macOS appearance watcher (Auto theme mode)
+theme-watch:
+    bash theme/install-watcher.sh
+
+# Toggle dark/light theme (flips macOS appearance when in auto mode)
+theme-toggle:
+    theme-switch toggle
+
+# Switch theme mode: auto | dark | light | status
+theme-mode mode="status":
+    theme-switch {{ mode }}
 
 # Install / update Homebrew packages from Brewfile
 brew:
@@ -30,4 +43,4 @@ doctor:
     @echo "==> Zsh startup time (3 runs)"
     @for i in 1 2 3; do /usr/bin/time -p zsh -i -c exit 2>&1 | awk -v i="$i" '/^real/{print "  run " i ": " $2 "s"}'; done
     @echo "==> Desktop services"
-    @for svc in AeroSpace sketchybar borders; do pgrep -x "$svc" >/dev/null && echo "  $svc: running" || echo "  $svc: stopped"; done
+    @for svc in AeroSpace sketchybar borders appearance-watch; do pgrep -x "$svc" >/dev/null && echo "  $svc: running" || echo "  $svc: stopped"; done

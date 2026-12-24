@@ -2,9 +2,9 @@
 """Generate every tool's color file from a palette in theme/palettes/.
 
 Usage:
-  python3 theme/gen.py                # uses the only (or first) palette
-  python3 theme/gen.py linkarzu       # explicit theme name
-  python3 theme/gen.py --list         # list available palettes
+  python3 theme/gen.py                  # defaults to eldritch-dark
+  python3 theme/gen.py eldritch-light   # switch to eldritch-light
+  python3 theme/gen.py --list           # list available palettes
 
 Each generated file carries a "GENERATED" header. Edit the palette,
 run this script, then commit the diff.
@@ -33,9 +33,7 @@ def load(theme=None):
     if not available:
         sys.exit("No palettes found in theme/palettes/")
     if theme is None:
-        theme = available[0] if len(available) == 1 else None
-        if theme is None:
-            sys.exit(f"Multiple palettes: {available}. Pick one: gen.py <name>")
+        theme = "eldritch-dark" if "eldritch-dark" in available else available[0]
     path = os.path.join(PALETTES_DIR, f"{theme}.toml")
     if not os.path.exists(path):
         sys.exit(f"Palette not found: {path}. Available: {available}")
@@ -63,10 +61,10 @@ def rgba(hex_color, alpha="FF"):
 
 
 def gen_colors_sh(p):
-    a, n, u = p["ansi"], p["neutral"], p["ui"]
+    a, s, n, u = p["ansi"], p["syntax"], p["neutral"], p["ui"]
     lines = [
-        HEADER,
         "#!/bin/bash",
+        HEADER.rstrip("\n"),
         "export TRANSPARENT=0x00000000",
         f"export WHITE={argb(p['core']['fg'])}",
         f"export GREY={argb(n['400'])}",
@@ -74,7 +72,7 @@ def gen_colors_sh(p):
         f"export GREEN={argb(a['green'])}",
         f"export BLUE={argb(a['cyan'])}",
         f"export YELLOW={argb(a['yellow'])}",
-        f"export ORANGE={argb(a['bright_black'])}",
+        f"export ORANGE={argb(s['number'])}",
         f"export MAGENTA={argb(a['magenta'])}",
         f"export PURPLE={argb(a['blue'])}",
         f"export BG1={argb(n['600'], '60')}",
@@ -96,6 +94,18 @@ def gen_colors_sh(p):
     return "\n".join(lines) + "\n"
 
 
+def gen_colors_dispatcher():
+    return f"""#!/bin/bash
+{HEADER.rstrip()}
+_theme="$(cat "$HOME/.local/state/theme/current" 2>/dev/null || echo dark)"
+if [ "$_theme" = "light" ] && [ -f "$CONFIG_DIR/colors-light.sh" ]; then
+  source "$CONFIG_DIR/colors-light.sh"
+else
+  source "$CONFIG_DIR/colors-dark.sh"
+fi
+"""
+
+
 def gen_mactop(p):
     a, s = p["ansi"], p["syntax"]
     d = {
@@ -105,7 +115,7 @@ def gen_mactop(p):
         "memory": a["green"],
         "ane": a["blue"],
         "bandwidth": a["magenta"],
-        "network": a["bright_black"],
+        "network": s["number"],
         "power": p["ui"]["warn"],
         "thunderbolt": p["core"]["cursor"],
         "processList": s["comment"],
@@ -116,17 +126,38 @@ def gen_mactop(p):
     return json.dumps(d, indent=2) + "\n"
 
 
-def gen_borders(p):
-    return f"""{HEADER}#!/bin/bash
+def gen_borders_color(p):
+    return f"""#!/bin/bash
+{HEADER.rstrip()}
+BORDER_ACTIVE_COLOR={argb(p['core']['cursor'])}
+"""
+
+
+def gen_borders():
+    return f"""#!/bin/bash
+{HEADER.rstrip()}
 set -euo pipefail
+_theme="$(cat "$HOME/.local/state/theme/current" 2>/dev/null || echo dark)"
+if [ "$_theme" = "light" ] && [ -f "$HOME/.config/borders/colors-light.sh" ]; then
+  source "$HOME/.config/borders/colors-light.sh"
+else
+  source "$HOME/.config/borders/colors-dark.sh"
+fi
 options=(
     "style=round"
     "hidpi=on"
-    "active_color={argb(p['core']['cursor'])}"
+    "active_color=${{BORDER_ACTIVE_COLOR:-0xfff94dff}}"
     "inactive_color=0x00000000"
     "width=8.0"
 )
 exec borders "${{options[@]}}"
+"""
+
+
+def gen_yazi_theme_router():
+    return f"""{HEADER}[flavor]
+dark = "eldritch-dark"
+light = "eldritch-light"
 """
 
 
@@ -196,8 +227,8 @@ ssh_only = true
 format = '[$hostname](bold {a['green']}) '
 [directory]
 style = 'bold {a['cyan']}'
-truncation_length = 0
-truncate_to_repo = false
+truncation_length = 3
+truncate_to_repo = true
 format = '[$path]($style) '
 [git_branch]
 style = 'bold {a['yellow']}'
@@ -249,12 +280,21 @@ def replace_in_file(path, marker, replacement):
             f.write(new)
 
 
+def gen_lazygit_theme_file(p):
+    return f"""{HEADER}gui:
+  theme:
+{gen_lazygit_theme_block(p)}
+"""
+
+
 # ── nvim palette module ──────────────────────────────────────────────
 
 
 def gen_nvim_palette(p):
     a, s, c, h = p["ansi"], p["syntax"], p["core"], p["headings"]
+    mode = p.get("meta", {}).get("mode", "dark")
     entries = [
+        ("mode", mode),
         ("pink", a["magenta"]),
         ("green", a["green"]),
         ("cyan", a["cyan"]),
@@ -291,13 +331,32 @@ def gen_nvim_palette(p):
     return "\n".join(lines) + "\n"
 
 
+def gen_nvim_palette_dispatcher():
+    return """-- GENERATED from theme/palettes/ — reads ~/.local/state/theme/current dynamically.
+local state_file = vim.fn.expand("~/.local/state/theme/current")
+local mode = "dark"
+local f = io.open(state_file, "r")
+if f then
+  local val = f:read("*l")
+  f:close()
+  if val == "light" then
+    mode = "light"
+  end
+end
+return require("sethy.palette_" .. mode)
+"""
+
+
 def gen_agy(p):
     """Generate native Antigravity CLI (agy) JSON theme (23 UI colors + 13 syntax tokens)."""
     a, s, c, u, n, h = p["ansi"], p["syntax"], p["core"], p["ui"], p["neutral"], p["headings"]
+    meta = p.get("meta", {})
+    mode = meta.get("mode", "dark")
+    is_light = mode == "light"
     d = {
-        "name": "Linkarzu",
-        "base": "dark",
-        "light": False,
+        "name": "Eldritch",
+        "base": "light" if is_light else "dark",
+        "light": is_light,
         "paintScreen": False,
         "cursor": c["cursor"],
         "colors": {
@@ -308,11 +367,11 @@ def gen_agy(p):
             "userFg": a["cyan"],
             "agentFg": a["green"],
             "addFg": a["green"],
-            "addBg": "#0e2e22",
-            "addWordBg": "#164d36",
+            "addBg": "#d6f0e2" if is_light else "#0e2e22",
+            "addWordBg": "#b3e5cb" if is_light else "#164d36",
             "removeFg": a["red"],
-            "removeBg": "#2e1618",
-            "removeWordBg": "#541f24",
+            "removeBg": "#f7dde1" if is_light else "#2e1618",
+            "removeWordBg": "#f0bcc4" if is_light else "#541f24",
             "lineNumFg": n["500"],
             "toolFg": a["blue"],
             "taskFg": a["magenta"],
@@ -321,7 +380,7 @@ def gen_agy(p):
             "linkFg": a["cyan"],
             "mutedFg": n["400"],
             "dimFg": n["500"],
-            "hoverBg": u["codeblock"],
+            "hoverBg": c["cursorline"],
             "searchBg": h["1"],
             "searchActiveBg": h["4"],
         },
@@ -345,8 +404,9 @@ def gen_agy(p):
 
 
 def gen_zsh_theme(p):
-    """Generate Zsh JQ_COLORS and FZF_THEME_OPTS from the active palette."""
+    """Generate Zsh theme env (JQ_COLORS, FZF, Starship, Lazygit) for one variant."""
     a, c, u, n = p["ansi"], p["core"], p["ui"], p["neutral"]
+    mode = p.get("meta", {}).get("mode", "dark")
     jq_parts = [
         ansi_rgb_fg(n["400"]),   # null
         ansi_rgb_fg(a["red"]),   # false
@@ -357,58 +417,88 @@ def gen_zsh_theme(p):
         ansi_rgb_fg(c["fg"]),    # objects
         ansi_rgb_fg(a["blue"]),  # keys
     ]
-    return f"""{HEADER}# jq colors for `curl -s URL | jq` (null, false, true, numbers, strings, arrays, objects, keys).
+    return f"""{HEADER}export THEME_VARIANT="{mode}"
+export STARSHIP_CONFIG="$HOME/.config/starship/starship-{mode}.toml"
+export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/theme-{mode}.yml"
+# jq colors for `curl -s URL | jq` (null, false, true, numbers, strings, arrays, objects, keys).
 export JQ_COLORS="{":".join(jq_parts)}"
 export FZF_THEME_OPTS="\\
---color=bg:{c['bg']},bg+:{u['codeblock']},fg:{c['fg']},fg+:{c['fg']},hl:{a['green']},hl+:{a['cyan']} \\
+--color=bg:{c['bg']},bg+:{c['cursorline']},fg:{c['fg']},fg+:{c['fg']},hl:{a['green']},hl+:{a['cyan']} \\
 --color=info:{n['400']},prompt:{a['green']},pointer:{c['cursor']},marker:{a['green']},spinner:{c['cursor']} \\
 --color=header:{a['blue']},border:{u['border']},gutter:{c['bg']},query:{c['fg']},separator:{u['scrollbar']}"
+export FZF_DEFAULT_OPTS="--height=90% --reverse --border=rounded --padding=1 --bind=ctrl-j:down,ctrl-k:up $FZF_THEME_OPTS"
 """
 
 
 def gen_delta_theme(p):
     """Generate git-delta palette colors included by git/.gitconfig."""
-    a, u, n = p["ansi"], p["ui"], p["neutral"]
+    a, c, u, n = p["ansi"], p["core"], p["ui"], p["neutral"]
+    is_light = p.get("meta", {}).get("mode") == "light"
+    if is_light:
+        light_flag = "true"
+        syntax_theme = "GitHub"
+        plus_style = 'syntax "#d6f0e2"'
+        minus_style = 'syntax "#f7dde1"'
+        plus_emph = 'syntax "#a9dfc2"'
+        minus_emph = 'syntax "#efbac2"'
+    else:
+        light_flag = "false"
+        syntax_theme = "eldritch-dark"
+        plus_style = 'syntax "#07341e"'
+        minus_style = 'syntax "#380e12"'
+        plus_emph = 'syntax "#0b5230"'
+        minus_emph = 'syntax "#54191e"'
     return f"""{HEADER}[delta]
+  light = {light_flag}
+  syntax-theme = {syntax_theme}
+  plus-style = {plus_style}
+  minus-style = {minus_style}
+  plus-emph-style = {plus_emph}
+  minus-emph-style = {minus_emph}
   line-numbers-minus-style = "{a['red']}"
   line-numbers-plus-style = "{a['green']}"
   line-numbers-left-style = "{n['500']}"
-  hunk-header-style = "{a['cyan']}" "{u['codeblock']}"
+  hunk-header-style = "{a['cyan']}" "{c['cursorline']}"
   hunk-header-decoration-style = "{a['cyan']}" ul
   file-style = "{a['magenta']}" ul
   commit-style = "{a['yellow']}" bold
 """
 
 
-def gen_zed_theme(p):
-    """Generate Zed Linkarzu theme aligned with Neovim's Eldritch/Linkarzu palette."""
+def gen_zed_theme_entry(p):
+    """Generate one Zed theme variant entry from a palette."""
     a, s, c, u, n, h = p["ansi"], p["syntax"], p["core"], p["ui"], p["neutral"], p["headings"]
-    d = {
-        "$schema": "https://zed.dev/schema/themes/v0.2.0.json",
-        "name": "Linkarzu",
-        "author": "GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py",
-        "themes": [
-            {
-                "name": "Linkarzu",
-                "appearance": "dark",
-                "style": {
+    meta = p.get("meta", {})
+    mode = meta.get("mode", "dark")
+    label = meta.get("label", "Eldritch Dark")
+    is_light = mode == "light"
+    subtle = u.get("surface_subtle", u["codeblock"])
+    hover_alpha = "#0000000F" if is_light else "#FFFFFF14"
+    wrap_guide = "#0000000D" if is_light else "#FFFFFF0D"
+    wrap_active = "#0000001A" if is_light else "#FFFFFF1A"
+    thumb = "#00000026" if is_light else "#FFFFFF33"
+    thumb_hover = "#0000003B" if is_light else "#FFFFFF44"
+    return {
+        "name": label,
+        "appearance": mode,
+        "style": {
                     "border": rgba(u["border"]),
-                    "border.variant": rgba(u["codeblock"]),
+                    "border.variant": rgba(subtle),
                     "border.focused": rgba(a["green"]),
                     "border.selected": rgba(a["green"]),
                     "border.transparent": "#00000000",
-                    "border.disabled": rgba(u["codeblock"]),
+                    "border.disabled": rgba(subtle),
                     "elevated_surface.background": rgba(c["status"]),
                     "surface.background": rgba(c["bg"]),
                     "background": rgba(c["bg"]),
-                    "element.background": rgba(u["codeblock"]),
+                    "element.background": rgba(subtle),
                     "element.hover": rgba(u["border"]),
                     "element.active": rgba(u["border"]),
                     "element.selected": rgba(u["border"]),
                     "element.disabled": rgba(c["status"]),
                     "drop_target.background": rgba(a["green"], "66"),
                     "ghost_element.background": "#00000000",
-                    "ghost_element.hover": "#FFFFFF14",
+                    "ghost_element.hover": hover_alpha,
                     "ghost_element.active": rgba(u["border"]),
                     "ghost_element.selected": rgba(u["border"]),
                     "ghost_element.disabled": rgba(c["status"]),
@@ -434,8 +524,8 @@ def gen_zed_theme(p):
                     "panel.background": rgba(c["bg"]),
                     "panel.focused_border": rgba(a["green"]),
                     "pane.focused_border": rgba(a["green"]),
-                    "scrollbar.thumb.background": "#FFFFFF33",
-                    "scrollbar.thumb.hover_background": "#FFFFFF44",
+                    "scrollbar.thumb.background": thumb,
+                    "scrollbar.thumb.hover_background": thumb_hover,
                     "scrollbar.thumb.border": "#00000000",
                     "scrollbar.track.background": "#00000000",
                     "scrollbar.track.border": "#00000000",
@@ -451,8 +541,8 @@ def gen_zed_theme(p):
                     "editor.invisible": rgba(u["scrollbar"]),
                     "editor.indent_guide": rgba(u["scrollbar"]),
                     "editor.indent_guide_active": rgba(a["cyan"]),
-                    "editor.wrap_guide": "#FFFFFF0D",
-                    "editor.active_wrap_guide": "#FFFFFF1A",
+                    "editor.wrap_guide": wrap_guide,
+                    "editor.active_wrap_guide": wrap_active,
                     "editor.document_highlight.read_background": rgba(a["cyan"], "22"),
                     "editor.document_highlight.write_background": rgba(c["cursor"], "33"),
                     "terminal.background": rgba(c["bg"]),
@@ -632,10 +722,43 @@ def gen_zed_theme(p):
                         "diff.minus": {"color": rgba(a["red"])},
                     },
                 },
-            }
-        ],
+    }
+
+
+def gen_zed_theme_family():
+    """Bundle all eldritch palettes into one Zed theme file (Dark + Light)."""
+    themes = [gen_zed_theme_entry(load(name)) for name in list_palettes()]
+    d = {
+        "$schema": "https://zed.dev/schema/themes/v0.2.0.json",
+        "name": "Eldritch",
+        "author": "GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py",
+        "themes": themes,
     }
     return json.dumps(d, indent=2) + "\n"
+
+
+def gen_ghostty_theme(p):
+    """Generate a Ghostty-format theme file for Rex's Import Theme dialog."""
+    a, c, u = p["ansi"], p["core"], p["ui"]
+    is_light = p.get("meta", {}).get("mode") == "light"
+    sel_fg = c["fg"] if is_light else c["bg"]
+    ansi = [
+        a["black"], a["red"], a["green"], a["yellow"],
+        a["blue"], a["magenta"], a["cyan"], a["white"],
+        a["bright_black"], a["red"], a["green"], u["warn"],
+        a["blue"], a["magenta"], a["cyan"], c["fg"],
+    ]
+    lines = [
+        f"background = {c['bg']}",
+        f"foreground = {c['fg']}",
+        f"cursor-color = {c['cursor']}",
+        f"cursor-text = {sel_fg}",
+        f"selection-background = {c['selection']}",
+        f"selection-foreground = {sel_fg}",
+    ]
+    for i, col in enumerate(ansi):
+        lines.append(f"palette = {i}={col}")
+    return "\n".join(lines) + "\n"
 
 
 # ── main ────────────────────────────────────────────────────────────────
@@ -653,26 +776,35 @@ def main():
     if "--list" in sys.argv:
         print("Available palettes:", ", ".join(list_palettes()))
         return
-    theme = None
-    for arg in sys.argv[1:]:
-        if not arg.startswith("-"):
-            theme = arg
-    p = load(theme)
-    theme_name = theme or list_palettes()[0]
-    print(f"Generating from theme/palettes/{theme_name}.toml:")
-    write("sketchybar/.config/sketchybar/colors.sh", gen_colors_sh(p))
-    write("mactop/.mactop/theme.json", gen_mactop(p))
-    write("borders/.config/borders/bordersrc", gen_borders(p))
-    write("yazi/.config/yazi/theme.toml", gen_yazi(p))
-    write("starship/.config/starship/starship.toml", gen_starship(p))
-    write("nvim/.config/nvim/lua/sethy/palette.lua", gen_nvim_palette(p))
-    write("agy/.gemini/antigravity-cli/themes/linkarzu.json", gen_agy(p))
-    write("zsh/.config/zsh/theme.zsh", gen_zsh_theme(p))
-    write("git/.config/delta/theme.gitconfig", gen_delta_theme(p))
-    write("zed/.config/zed/themes/linkarzu.json", gen_zed_theme(p))
+    palettes = list_palettes()
+    print(f"Generating dual-mode targets from palettes: {', '.join(palettes)}")
+
+    for name in palettes:
+        p = load(name)
+        mode = p.get("meta", {}).get("mode", "dark")
+        write(f"sketchybar/.config/sketchybar/colors-{mode}.sh", gen_colors_sh(p))
+        write(f"borders/.config/borders/colors-{mode}.sh", gen_borders_color(p))
+        write(f"mactop/.mactop/theme-{mode}.json", gen_mactop(p))
+        write(f"yazi/.config/yazi/flavors/{name}.yazi/flavor.toml", gen_yazi(p))
+        write(f"starship/.config/starship/starship-{mode}.toml", gen_starship(p))
+        write(f"nvim/.config/nvim/lua/sethy/palette_{mode}.lua", gen_nvim_palette(p))
+        write(f"agy/.local/share/agy-themes/{name}.json", gen_agy(p))
+        write(f"zsh/.config/zsh/theme-{mode}.zsh", gen_zsh_theme(p))
+        write(f"git/.config/delta/theme-{mode}.gitconfig", gen_delta_theme(p))
+        write(f"lazygit/.config/lazygit/theme-{mode}.yml", gen_lazygit_theme_file(p))
+        write(f"rex/.config/rex/themes/{name}", gen_ghostty_theme(p))
+
+    # Dynamic dispatchers / unified bundles (zero git dirty state on runtime switch)
+    p_dark = load("eldritch-dark")
+    write("sketchybar/.config/sketchybar/colors.sh", gen_colors_dispatcher())
+    write("borders/.config/borders/bordersrc", gen_borders())
+    write("yazi/.config/yazi/theme.toml", gen_yazi_theme_router())
+    write("starship/.config/starship/starship.toml", gen_starship(p_dark))
+    write("nvim/.config/nvim/lua/sethy/palette.lua", gen_nvim_palette_dispatcher())
+    write("zed/.config/zed/themes/eldritch.json", gen_zed_theme_family())
     lazygit_cfg = os.path.join(ROOT, "lazygit/.config/lazygit/config.yml")
-    replace_in_file(lazygit_cfg, "  theme:", "  theme:\n" + gen_lazygit_theme_block(p))
-    print("  updated lazygit/.config/lazygit/config.yml (theme block)")
+    replace_in_file(lazygit_cfg, "  theme:", "  theme:\n" + gen_lazygit_theme_block(p_dark))
+    print("  updated lazygit/.config/lazygit/config.yml (default dark theme block)")
     print("Done. Review with `git diff` and commit.")
 
 

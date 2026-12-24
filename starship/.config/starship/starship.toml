@@ -30,8 +30,8 @@ ssh_only = true
 format = '[$hostname](bold #37f499) '
 [directory]
 style = 'bold #04d1f9'
-truncation_length = 0
-truncate_to_repo = false
+truncation_length = 3
+truncate_to_repo = true
 format = '[$path]($style) '
 [git_branch]
 style = 'bold #9ad900'

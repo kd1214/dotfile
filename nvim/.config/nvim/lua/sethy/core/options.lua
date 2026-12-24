@@ -63,7 +63,7 @@ function _G.SetyTabline()
 end
 vim.o.tabline = "%!v:lua.SetyTabline()"
 
--- Winbar, Linkarzu's layout: the modified flag, the buffer count, then the
+-- Winbar layout: modified flag and filename on the left, directory on the right.
 -- filename, with the directory on the right. The statusline below no longer
 -- repeats the name. Colors are WinBar1-3 in plugins/colorscheme.lua.
 local function shorten_path(path)

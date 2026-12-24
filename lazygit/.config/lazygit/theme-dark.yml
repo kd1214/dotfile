@@ -1,0 +1,29 @@
+# GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py
+gui:
+  theme:
+    activeBorderColor:
+      - "#37f499"
+      - "bold"
+    inactiveBorderColor:
+      - "#3d3d3d"
+    searchingActiveBorderColor:
+      - "#9ad900"
+      - "bold"
+    optionsTextColor:
+      - "#04d1f9"
+    selectedLineBgColor:
+      - "#3d3d3d"
+    inactiveViewSelectedLineBgColor:
+      - "#1f1f1f"
+    cherryPickedCommitFgColor:
+      - "#37f499"
+    cherryPickedCommitBgColor:
+      - "#1f1f1f"
+    markedBaseCommitFgColor:
+      - "#04d1f9"
+    markedBaseCommitBgColor:
+      - "#1f1f1f"
+    unstagedChangesColor:
+      - "#f16c75"
+    defaultFgColor:
+      - "#ffffff"

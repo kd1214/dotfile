@@ -1,0 +1,15 @@
+# GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py
+[delta]
+  light = true
+  syntax-theme = GitHub
+  plus-style = syntax "#d6f0e2"
+  minus-style = syntax "#f7dde1"
+  plus-emph-style = syntax "#a9dfc2"
+  minus-emph-style = syntax "#efbac2"
+  line-numbers-minus-style = "#c92638"
+  line-numbers-plus-style = "#057a43"
+  line-numbers-left-style = "#7c8591"
+  hunk-header-style = "#007694" "#e2e6e8"
+  hunk-header-decoration-style = "#007694" ul
+  file-style = "#c2247e" ul
+  commit-style = "#8f6000" bold

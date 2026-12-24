@@ -1,29 +1,4 @@
 # GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py
-# Transparent overall background, so the panel sits on the terminal.
-[mgr]
-cwd = { fg = "#04d1f9", bold = true }
-find_keyword = { fg = "#f94dff", bold = true }
-find_position = { fg = "#987afb", bold = true }
-marker_copied = { fg = "#37f499", bg = "#37f499" }
-marker_cut = { fg = "#f16c75", bg = "#f16c75" }
-marker_marked = { fg = "#04d1f9", bg = "#04d1f9" }
-marker_selected = { fg = "#9ad900", bg = "#9ad900" }
-count_copied = { fg = "#0a0a0a", bg = "#37f499" }
-count_cut = { fg = "#0a0a0a", bg = "#f16c75" }
-count_selected = { fg = "#0a0a0a", bg = "#9ad900" }
-border_style = { fg = "#3d3d3d" }
-[tabs]
-active = { fg = "#0a0a0a", bg = "#37f499", bold = true }
-inactive = { fg = "#b7bfce", bg = "#1f1f1f" }
-[mode]
-normal_main = { fg = "#0a0a0a", bg = "#37f499", bold = true }
-normal_alt = { fg = "#37f499", bg = "#1f1f1f" }
-select_main = { fg = "#0a0a0a", bg = "#f94dff", bold = true }
-select_alt = { fg = "#f94dff", bg = "#1f1f1f" }
-unset_main = { fg = "#0a0a0a", bg = "#f16c75", bold = true }
-unset_alt = { fg = "#f16c75", bg = "#1f1f1f" }
-[filetype]
-rules = [
-    { url = "*/", fg = "#04d1f9" },
-    { url = "*", fg = "#b7bfce" },
-]
+[flavor]
+dark = "eldritch-dark"
+light = "eldritch-light"

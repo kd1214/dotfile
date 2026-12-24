@@ -1,5 +1,92 @@
 local c = require("sethy.palette")
 
+local function wrap_text(text, max_width)
+  local out = {}
+  local width = math.max(max_width, 20)
+  for _, para in ipairs(vim.split(text or "", "\n", { plain = true })) do
+    if para == "" then
+      out[#out + 1] = ""
+    else
+      local line = ""
+      local cur_w = 0
+      for word in para:gmatch("%S+") do
+        local w = vim.fn.strdisplaywidth(word)
+        if line == "" then
+          if w <= width then
+            line = word
+            cur_w = w
+          else
+            -- Hard-wrap a single token longer than the pane width.
+            local buf, bw = "", 0
+            for ch in word:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+              local cw = vim.fn.strdisplaywidth(ch)
+              if bw + cw > width and buf ~= "" then
+                out[#out + 1] = buf
+                buf, bw = ch, cw
+              else
+                buf, bw = buf .. ch, bw + cw
+              end
+            end
+            line, cur_w = buf, bw
+          end
+        elseif cur_w + 1 + w <= width then
+          line = line .. " " .. word
+          cur_w = cur_w + 1 + w
+        else
+          out[#out + 1] = line
+          if w <= width then
+            line, cur_w = word, w
+          else
+            local buf, bw = "", 0
+            for ch in word:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+              local cw = vim.fn.strdisplaywidth(ch)
+              if bw + cw > width and buf ~= "" then
+                out[#out + 1] = buf
+                buf, bw = ch, cw
+              else
+                buf, bw = buf .. ch, bw + cw
+              end
+            end
+            line, cur_w = buf, bw
+          end
+        end
+      end
+      if line ~= "" then
+        out[#out + 1] = line
+      end
+    end
+  end
+  return out
+end
+
+local function diag_virt_lines(diag, picker, indent)
+  indent = indent or "   "
+  local win_w = 60
+  if picker and picker.list and picker.list.win and picker.list.win:win_valid() then
+    win_w = vim.api.nvim_win_get_width(picker.list.win.win)
+  end
+  local max_w = math.max(win_w - vim.fn.strdisplaywidth(indent) - 2, 20)
+  local wrapped = wrap_text(diag.message or "", max_w)
+  local vlines = {}
+  for _, line in ipairs(wrapped) do
+    vlines[#vlines + 1] = {
+      { indent, "Comment" },
+      { line, "Normal" },
+    }
+  end
+  if diag.code or diag.source then
+    local meta = { { indent, "Comment" } }
+    if diag.code then
+      meta[#meta + 1] = { ("(%s)"):format(diag.code), "SnacksPickerDiagnosticCode" }
+    end
+    if diag.source then
+      meta[#meta + 1] = { (diag.code and " " or "") .. diag.source, "SnacksPickerDiagnosticSource" }
+    end
+    vlines[#vlines + 1] = meta
+  end
+  return vlines
+end
+
 return {
   -- HACK: docs @ https://github.com/folke/snacks.nvim/blob/main/docs
   {
@@ -9,7 +96,7 @@ return {
     -- NOTE: Options
     opts = {
       lazygit = {
-        -- Same Linkarzu colors as lazygit/.config/lazygit/config.yml.
+        -- Same palette colors as lazygit/.config/lazygit/config.yml.
         -- Snacks appends its own theme after that file, so this copy is what Neovim shows.
         -- Note: snacks sets LG_CONFIG_FILE to (App Support config, snacks theme).
         -- The App Support config.yml is a symlink to ~/.config/lazygit/config.yml,
@@ -89,6 +176,72 @@ return {
           files = { hidden = true },
           grep = { hidden = true },
           explorer = { hidden = true },
+          -- Match the rest of the diagnostic setup by hiding HINT noise.
+          -- Multi-line display: line 1 shows colored relative path/filename:line,
+          -- virt_lines below show the full wrapped diagnostic message, code, and source.
+          diagnostics = {
+            severity = { min = vim.diagnostic.severity.INFO },
+            format = function(item, picker)
+              local ret = {}
+              local diag = item.item
+              if item.severity then
+                vim.list_extend(ret, require("snacks.picker.format").severity(item, picker))
+              end
+              if item.file and item.file ~= "" then
+                local rel = vim.fn.fnamemodify(item.file, ":.")
+                local dir = vim.fn.fnamemodify(rel, ":h")
+                local base = vim.fn.fnamemodify(rel, ":t")
+                local lnum = item.pos and item.pos[1] or (diag.lnum + 1)
+                if dir ~= "." and dir ~= "" then
+                  ret[#ret + 1] = { dir .. "/", "Comment" }
+                end
+                ret[#ret + 1] = { base, "Directory" }
+                ret[#ret + 1] = { ":" .. lnum, "Number" }
+              end
+
+              ret[#ret + 1] = {
+                col = 0,
+                virt_lines = diag_virt_lines(diag, picker, "   "),
+              }
+              return ret
+            end,
+          },
+          diagnostics_buffer = {
+            severity = { min = vim.diagnostic.severity.INFO },
+            format = function(item, picker)
+              local ret = {}
+              local diag = item.item
+              if item.severity then
+                vim.list_extend(ret, require("snacks.picker.format").severity(item, picker))
+              end
+              local lnum = item.pos and item.pos[1] or (diag.lnum + 1)
+              ret[#ret + 1] = { tostring(lnum), "Number" }
+              ret[#ret + 1] = { " │ ", "Comment" }
+              local msg = (vim.split(diag.message or "", "\n", { plain = true })[1]) or ""
+              ret[#ret + 1] = { msg }
+              if diag.code or diag.source then
+                local rest = vim.split(diag.message or "", "\n", { plain = true })
+                if #rest > 1 then
+                  ret[#ret + 1] = {
+                    col = 0,
+                    virt_lines = diag_virt_lines(
+                      { message = table.concat(rest, "\n", 2), code = diag.code, source = diag.source },
+                      picker,
+                      "   "
+                    ),
+                  }
+                else
+                  if diag.code then
+                    ret[#ret + 1] = { (" (%s)"):format(diag.code), "SnacksPickerDiagnosticCode" }
+                  end
+                  if diag.source then
+                    ret[#ret + 1] = { " " .. diag.source, "SnacksPickerDiagnosticSource" }
+                  end
+                end
+              end
+              return ret
+            end,
+          },
         },
         formatters = {
           file = {
@@ -481,6 +634,21 @@ return {
           require("snacks").picker.git_branches({ layout = "select" })
         end,
         desc = "Git branches",
+      },
+
+      {
+        "<leader>xx",
+        function()
+          require("snacks").picker.diagnostics()
+        end,
+        desc = "Workspace diagnostics",
+      },
+      {
+        "<leader>xX",
+        function()
+          require("snacks").picker.diagnostics_buffer()
+        end,
+        desc = "Buffer diagnostics",
       },
     },
   },

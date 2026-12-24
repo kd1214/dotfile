@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+# Unified Auto + Manual theme switcher (dark / light / auto / toggle / sync / status).
+# Zero repo mutation: only updates ~/.local/state/theme/ and notifies running tools.
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+STATE_DIR="$HOME/.local/state/theme"
+MODE_FILE="$STATE_DIR/mode"
+CURRENT_FILE="$STATE_DIR/current"
+ZSH_PIDS_DIR="$STATE_DIR/zsh-pids"
+
+mkdir -p "$STATE_DIR" "$ZSH_PIDS_DIR"
+
+system_variant() {
+  if [[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null || true)" == "Dark" ]]; then
+    echo "dark"
+  else
+    echo "light"
+  fi
+}
+
+read_mode() {
+  local m="auto"
+  if [[ -f "$MODE_FILE" ]]; then
+    m="$(cat "$MODE_FILE" 2>/dev/null || echo auto)"
+  fi
+  case "$m" in
+    auto|dark|light) echo "$m" ;;
+    *) echo "auto" ;;
+  esac
+}
+
+read_current() {
+  if [[ -f "$CURRENT_FILE" ]]; then
+    cat "$CURRENT_FILE" 2>/dev/null || echo "dark"
+  else
+    echo ""
+  fi
+}
+
+set_system_appearance() {
+  local target="$1"
+  local flag="false"
+  [[ "$target" == "dark" ]] && flag="true"
+  osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $flag" >/dev/null 2>&1 || true
+}
+
+notify_running_tools() {
+  # Borders: instant IPC color update (no daemon restart)
+  if [[ -x "$HOME/.config/borders/sync-border.sh" ]]; then
+    "$HOME/.config/borders/sync-border.sh" >/dev/null 2>&1 &
+  fi
+
+  # SketchyBar: async reload if running
+  if pgrep -xq sketchybar 2>/dev/null; then
+    sketchybar --reload >/dev/null 2>&1 &
+  fi
+
+  # Neovim: SIGUSR1 triggers live hot-reload without restarting
+  pkill -USR1 -x nvim 2>/dev/null || true
+
+  # Interactive Zsh shells registered in zsh-pids/ (never signals non-interactive scripts)
+  if [[ -d "$ZSH_PIDS_DIR" ]]; then
+    local f pid
+    for f in "$ZSH_PIDS_DIR"/*; do
+      [[ -e "$f" ]] || break
+      pid="${f##*/}"
+      if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+        kill -USR1 "$pid" 2>/dev/null || rm -f "$f"
+      else
+        rm -f "$f"
+      fi
+    done
+  fi
+}
+
+apply_variant() {
+  local variant="$1"
+  local force="${2:-0}"
+  local prev
+  prev="$(read_current)"
+
+  # Always ensure state symlinks exist, then fast-exit if unchanged.
+  local links_ok=1
+  [[ -L "$STATE_DIR/delta.gitconfig" && -L "$STATE_DIR/theme.zsh" ]] || links_ok=0
+
+  if [[ "$force" != "1" && "$prev" == "$variant" && "$links_ok" == "1" ]]; then
+    return 0
+  fi
+
+  printf '%s\n' "$variant" > "$CURRENT_FILE"
+
+  [[ -f "$HOME/.config/delta/theme-${variant}.gitconfig" ]] && \
+    ln -sfn "$HOME/.config/delta/theme-${variant}.gitconfig" "$STATE_DIR/delta.gitconfig"
+  [[ -f "$HOME/.config/zsh/theme-${variant}.zsh" ]] && \
+    ln -sfn "$HOME/.config/zsh/theme-${variant}.zsh" "$STATE_DIR/theme.zsh"
+  [[ -f "$HOME/.config/lazygit/theme-${variant}.yml" ]] && \
+    ln -sfn "$HOME/.config/lazygit/theme-${variant}.yml" "$STATE_DIR/lazygit-theme.yml"
+  if [[ -f "$HOME/.mactop/theme-${variant}.json" ]]; then
+    ln -sfn "$HOME/.mactop/theme-${variant}.json" "$HOME/.mactop/theme.json"
+  fi
+  # Antigravity CLI hot-watches ~/.gemini/antigravity-cli/themes/*.json.
+  # Keep a single theme named "Eldritch" and atomically swap its contents so
+  # running agy sessions live-reload with zero duplicate-name warnings.
+  local agy_src="$HOME/.local/share/agy-themes/eldritch-${variant}.json"
+  local agy_dst="$HOME/.gemini/antigravity-cli/themes/eldritch.json"
+  if [[ -f "$agy_src" ]]; then
+    mkdir -p "$(dirname "$agy_dst")"
+    cp "$agy_src" "${agy_dst}.tmp.$$" && mv "${agy_dst}.tmp.$$" "$agy_dst"
+  fi
+  local agy_settings="$HOME/.gemini/antigravity-cli/settings.json"
+  if [[ -f "$agy_settings" ]] && command -v jq >/dev/null 2>&1; then
+    if [[ "$(jq -r '.colorScheme // ""' "$agy_settings" 2>/dev/null)" != "Eldritch" ]]; then
+      local tmp="${agy_settings}.tmp.$$"
+      if jq '.colorScheme = "Eldritch"' "$agy_settings" > "$tmp" 2>/dev/null; then
+        mv "$tmp" "$agy_settings"
+      else
+        rm -f "$tmp"
+      fi
+    fi
+  fi
+
+  notify_running_tools
+}
+
+cmd="${1:-toggle}"
+case "$cmd" in
+  toggle)
+    mode="$(read_mode)"
+    if [[ "$mode" == "auto" ]]; then
+      cur="$(system_variant)"
+      next="dark"
+      [[ "$cur" == "dark" ]] && next="light"
+      # Flipping macOS appearance automatically updates Rex, Zed, Rime, and
+      # triggers appearance-watch; apply_variant immediately for zero latency.
+      set_system_appearance "$next"
+      apply_variant "$next"
+      echo "auto -> $next"
+    else
+      next="dark"
+      [[ "$mode" == "dark" ]] && next="light"
+      printf '%s\n' "$next" > "$MODE_FILE"
+      apply_variant "$next"
+      echo "$next"
+    fi
+    ;;
+  auto)
+    printf 'auto\n' > "$MODE_FILE"
+    cur="$(system_variant)"
+    apply_variant "$cur" 1
+    echo "auto ($cur)"
+    ;;
+  dark|light)
+    printf '%s\n' "$cmd" > "$MODE_FILE"
+    if [[ "${2:-}" == "--system" ]]; then
+      set_system_appearance "$cmd"
+    fi
+    apply_variant "$cmd" 1
+    echo "$cmd"
+    ;;
+  sync)
+    mode="$(read_mode)"
+    if [[ "$mode" == "auto" ]]; then
+      apply_variant "$(system_variant)"
+    else
+      apply_variant "$mode"
+    fi
+    ;;
+  status)
+    mode="$(read_mode)"
+    cur="$(read_current)"
+    [[ -z "$cur" ]] && cur="$(system_variant)"
+    if [[ "$mode" == "auto" ]]; then
+      echo "auto ($cur)"
+    else
+      echo "$mode"
+    fi
+    ;;
+  -h|--help|help)
+    cat <<'EOF'
+Usage: theme-switch [toggle|auto|dark|light|sync|status]
+  toggle            Flip dark <-> light (flips macOS appearance when in auto mode)
+  auto              Follow macOS appearance automatically (zero-polling watcher)
+  dark [--system]   Lock theme to eldritch-dark (--system also sets macOS dark)
+  light [--system]  Lock theme to eldritch-light (--system also sets macOS light)
+  sync              Apply current state (used by appearance-watch on OS change)
+  status            Print current mode and active variant
+EOF
+    ;;
+  *)
+    echo "Unknown command: $cmd (try: theme-switch --help)" >&2
+    exit 1
+    ;;
+esac

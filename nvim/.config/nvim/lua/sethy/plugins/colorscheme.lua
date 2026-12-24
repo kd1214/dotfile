@@ -1,13 +1,16 @@
 return {
-  -- Eldritch, with the same color assignment as linkarzu's eldritch.lua.
+  -- Eldritch theme driven by sethy.palette (generated from theme/palettes/).
   {
     "eldritch-theme/eldritch.nvim",
     lazy = false,
     priority = 1000,
     config = function()
-      local c = require("sethy.palette")
+      local function apply_colorscheme()
+        package.loaded["sethy.palette"] = nil
+        local c = require("sethy.palette")
+        vim.o.background = c.mode == "light" and "light" or "dark"
 
-      require("eldritch").setup({
+        require("eldritch").setup({
         transparent = true,
         terminal_colors = true,
         styles = {
@@ -69,9 +72,9 @@ return {
         end,
         on_highlights = function(hl, _)
           local mapped = {
-            DiffChange = { bg = c.cyan, fg = "black" },
-            DiffDelete = { bg = c.error, fg = "black" },
-            DiffAdd = { bg = c.green, fg = "black" },
+            DiffChange = { bg = c.cyan, fg = c.bg },
+            DiffDelete = { bg = c.error, fg = c.bg },
+            DiffAdd = { bg = c.green, fg = c.bg },
             CursorLine = { bg = c.cursorline },
             LineNr = { fg = c.selection },
             Cursor = { bg = c.cursor },
@@ -121,7 +124,8 @@ return {
             DiagnosticOk = { fg = c.purple },
             DiagnosticError = { fg = c.error },
             ColorColumn = { bg = c.cursorline },
-            StatusLine = { bg = "NONE" },
+            StatusLine = { fg = c.fg, bg = "NONE" },
+            StatusLineNC = { fg = c.comment, bg = "NONE" },
             -- The winbar sits on the same glass. WinBar1 is the modified flag and
             -- the path, WinBar3 is the filename.
             WinBar = { bg = "NONE" },
@@ -173,8 +177,25 @@ return {
           end
         end,
       })
-      -- setup() only configures; this actually applies the theme.
-      vim.cmd.colorscheme("eldritch")
+        -- setup() only configures; this actually applies the theme.
+        vim.cmd.colorscheme("eldritch")
+      end
+
+      apply_colorscheme()
+
+      -- Zero-polling live hot-reload when theme-switch sends SIGUSR1.
+      vim.api.nvim_create_autocmd("Signal", {
+        group = vim.api.nvim_create_augroup("SetyThemeReload", { clear = true }),
+        pattern = "SIGUSR1",
+        callback = function()
+          vim.schedule(function()
+            apply_colorscheme()
+            if _G.SetyReloadLualine then
+              _G.SetyReloadLualine()
+            end
+          end)
+        end,
+      })
     end,
   },
 }

@@ -1,4 +1,5 @@
 *.log
+__pycache__/
 
 karabiner/.config/karabiner/automatic_backups/
 sketchybar/.config/sketchybar/helper/helper

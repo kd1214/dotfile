@@ -1,9 +1,10 @@
-# 鼠须管外观: linkarzu 配色, 横排候选, 与 bar / Zed 同款字体。
+# 鼠须管外观: Eldritch Light / Dark 自动跟随 macOS 外观, 横排候选, 与 bar / Zed 同款字体。
 # 通过 Rime 的 patch 机制覆盖上游配置, 不改动 rime-ice 本体文件。
 
 patch:
   style:
-    color_scheme: linkarzu
+    color_scheme: eldritch_light
+    color_scheme_dark: eldritch_dark
     font_face: "JetBrainsMono Nerd Font"
     font_point: 15
     label_font_point: 12
@@ -25,8 +26,8 @@ patch:
 
   preset_color_schemes:
     # 色值是 0xAABBGGRR。选中项用主题绿底、深色字，序号用紫，注释用灰。
-    linkarzu:
-      name: "Linkarzu"
+    eldritch_dark:
+      name: "Eldritch Dark"
       author: "dingsheng"
       back_color: 0xFF141414
       border_color: 0xFF3D3D3D
@@ -41,6 +42,23 @@ patch:
       hilited_candidate_back_color: 0xFF99F437
       hilited_candidate_label_color: 0xFF0A0A0A
       hilited_comment_text_color: 0xFF292929
+
+    eldritch_light:
+      name: "Eldritch Light"
+      author: "dingsheng"
+      back_color: 0xFFF4F3F0
+      border_color: 0xFFCDCBC9
+      text_color: 0xFF29201E
+      hilited_text_color: 0xFF4D7A0F
+      hilited_back_color: 0x00000000
+      candidate_text_color: 0xFF29201E
+      candidate_back_color: 0x00000000
+      label_color: 0xFFC9594D
+      comment_text_color: 0xFF70645C
+      hilited_candidate_text_color: 0xFFF4F3F0
+      hilited_candidate_back_color: 0xFF4D7A0F
+      hilited_candidate_label_color: 0xFFF4F3F0
+      hilited_comment_text_color: 0xFFE2F0D6
 
   # 终端和编辑器默认英文 (ascii_mode) 并启用 vim 模式 (Esc 切回英文)。
   # 按应用的 bundle id 匹配, 换终端时要同步改这里; 改完需"重新部署"。

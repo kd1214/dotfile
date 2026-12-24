@@ -1,5 +1,5 @@
 {
-  "name": "Linkarzu",
+  "name": "Eldritch",
   "base": "dark",
   "light": false,
   "paintScreen": false,
@@ -25,7 +25,7 @@
     "linkFg": "#04d1f9",
     "mutedFg": "#b7bfce",
     "dimFg": "#6a7380",
-    "hoverBg": "#1f1f1f",
+    "hoverBg": "#3d3d3d",
     "searchBg": "#2d244b",
     "searchActiveBg": "#4b314c"
   },

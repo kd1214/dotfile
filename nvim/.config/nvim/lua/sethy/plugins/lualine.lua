@@ -4,7 +4,10 @@ return {
   config = function()
     local lualine = require("lualine")
     local lazy_status = require("lazy.status") -- to configure lazy pending updates count
-    local c = require("sethy.palette")
+
+    function _G.SetyReloadLualine()
+      package.loaded["sethy.palette"] = nil
+      local c = require("sethy.palette")
 
     local colors = {
       bg = c.bg,
@@ -47,6 +50,9 @@ return {
         a = { fg = colors.grey, bg = colors.surface },
         b = { fg = colors.grey, bg = colors.surface },
         c = { fg = colors.grey, bg = colors.surface },
+        x = { fg = colors.grey, bg = colors.surface },
+        y = { fg = colors.grey, bg = colors.surface },
+        z = { fg = colors.grey, bg = colors.surface },
       },
     }
 
@@ -84,31 +90,34 @@ return {
       separator = { right = " " },
     }
 
-    lualine.setup({
-      icons_enabled = true,
-      options = {
-        theme = my_lualine_theme,
-        component_separators = { left = "", right = "" },
-        section_separators = { left = "", right = "" },
-      },
-      sections = {
-        lualine_a = { mode },
-        lualine_b = { branch },
-        lualine_c = { diff, diagnostics },
-        lualine_x = {
-          {
-            lazy_status.updates,
-            cond = lazy_status.has_updates,
-            color = { fg = colors.yellow },
+      lualine.setup({
+        icons_enabled = true,
+        options = {
+          theme = my_lualine_theme,
+          component_separators = { left = "", right = "" },
+          section_separators = { left = "", right = "" },
+        },
+        sections = {
+          lualine_a = { mode },
+          lualine_b = { branch },
+          lualine_c = { diff, diagnostics },
+          lualine_x = {
+            {
+              lazy_status.updates,
+              cond = lazy_status.has_updates,
+              color = { fg = colors.yellow },
+            },
+            { "filetype" },
           },
-          { "filetype" },
+          lualine_y = {
+            { "progress", separator = " ", padding = { left = 1, right = 0 } },
+            { "location", padding = { left = 0, right = 1 } },
+          },
+          lualine_z = {},
         },
-        lualine_y = {
-          { "progress", separator = " ", padding = { left = 1, right = 0 } },
-          { "location", padding = { left = 0, right = 1 } },
-        },
-        lualine_z = {},
-      },
-    })
+      })
+    end
+
+    _G.SetyReloadLualine()
   end,
 }

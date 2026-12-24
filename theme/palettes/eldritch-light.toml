@@ -1,0 +1,70 @@
+# The Eldritch Light palette (Eldritch Dusk with WCAG AA >= 4.5:1 accents on #f0f3f4).
+# Edit this file, then run:  just theme
+
+[meta]
+name  = "eldritch-light"
+label = "Eldritch Light"
+mode  = "light"
+
+[core]
+bg         = "#f0f3f4"       # Dusk: Pale Shore
+fg         = "#1e2029"       # Dusk: Abyssal Ink
+cursor     = "#df3b90"       # bright Fading Rose (cursor / window border)
+cursorline = "#e2e6e8"       # Dusk: Coastal Mist
+selection  = "#e3d9ff"       # Vesper Violet tint
+status     = "#f7f9fa"       # Soft misty white lifted surface
+
+[ansi]                       # terminal 16-color palette (calibrated Dusk accents)
+black        = "#1e2029"
+red          = "#c92638"     # Dusk Crimson -> AA (was #fb5b66)
+green        = "#057a43"     # Dusk Moss -> AA on #f0f3f4 (was #38ff9f)
+yellow       = "#8f6000"     # Last Light -> AA on #f0f3f4 (was #fff952)
+blue         = "#7454e8"     # Vesper Violet -> AA 4.51:1 (was #8a69f7)
+magenta      = "#c2247e"     # Fading Rose -> AA (was #fb5bb6)
+cyan         = "#007694"     # Twilight Teal -> AA (was #0ad6ff)
+white        = "#f0f3f4"
+bright_black = "#5b667a"     # Muted cool slate (ANSI dim / autosuggestions)
+
+[syntax]
+comment     = "#5b667a"      # Muted cool slate (5.19:1)
+keyword     = "#057a43"      # italic
+string      = "#557300"      # Olive green paired with dark #9ad900 (AA on #f0f3f4)
+number      = "#a65400"      # Ember Glow -> AA on #f0f3f4 (was #ffaf4d)
+function    = "#c2247e"
+type        = "#007694"
+variable    = "#007694"
+operator    = "#057a43"
+macro       = "#108026"      # Paired with dark #05ff23 (AA on #f0f3f4)
+constant    = "#a65400"
+attribute   = "#7454e8"
+punctuation = "#4d5566"
+
+[ui]
+border         = "#d5d9db"   # Dusk: Tidal Flat
+scrollbar      = "#c9cbcd"   # Dusk: Dusk Haze
+codeblock      = "#f7f9fa"   # Soft misty white lifted code container
+surface_subtle = "#e2e6e8"   # Recessed inline / blockquote / hover surface
+accent         = "#7454e8"
+accent_hover   = "#5d3ed4"
+rune           = "#4f6de0"   # Bright Faded Rune
+warn           = "#8f6000"
+
+[neutral]                    # 9-step gray ramp (inverted for light mode)
+100 = "#1e2029"
+200 = "#2b303c"
+300 = "#4d5566"
+400 = "#5b667a"              # comment
+500 = "#7c8591"              # dim text, line numbers
+600 = "#d5d9db"              # border
+700 = "#e2e6e8"              # subtle surface
+800 = "#f0f3f4"              # background
+900 = "#ffffff"              # lifted surface
+
+[headings]                   # Markdown heading backgrounds (soft pastel tints)
+1  = "#e3d9ff"
+2  = "#d6f0e2"
+3  = "#d4ebf2"
+4  = "#f5dce9"
+5  = "#eaf0d1"
+6  = "#f5e6d3"
+fg = "#1e2029"

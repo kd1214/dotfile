@@ -135,6 +135,8 @@ on-focused-monitor-changed = [
   alt-shift-semicolon = 'mode service'
   # alt + t 进入 timer 模式: 单键启动/停止计时器
   alt-t = 'mode timer'
+  # alt + shift + t 一键切换深色/浅色主题
+  alt-shift-t = 'exec-and-forget "$HOME/.local/bin/theme-switch" toggle'
 
 # timer 模式: 按完 alt+t 后再按 p/d/w/1-6/s/x, esc 或 enter 返回 main
 [mode.timer.binding]

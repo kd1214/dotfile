@@ -101,7 +101,11 @@
     "status_style": "label_color",
     "default_width": 400.0,
   },
-  "theme": "Linkarzu",
+  "theme": {
+    "mode": "system",
+    "dark": "Eldritch Dark",
+    "light": "Eldritch Light",
+  },
   // 有键盘焦点的编辑区或终端画一圈边，其余窗格变淡。颜色是主题的 border.selected。
   "active_pane_modifiers": {
     "border_size": 2.0,

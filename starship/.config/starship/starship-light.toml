@@ -1,0 +1,44 @@
+# GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py
+# Prompt shape from the palette. Colors are the active theme.
+format = """
+$hostname\
+$time\
+$directory\
+$git_branch\
+$git_status\
+$character
+"""
+[character]
+success_symbol = '[❯❯❯❯](bold #057a43)'
+error_symbol = '[XXXX](bold #c92638)'
+vicmd_symbol = '[❮❮❮❮](bold #c2247e)'
+[battery]
+disabled = true
+[gcloud]
+disabled = true
+[time]
+style = 'bold #7454e8'
+disabled = false
+format = '[ $time ]($style) '
+time_format = '%y/%m/%d'
+[kubernetes]
+disabled = true
+[username]
+disabled = true
+[hostname]
+ssh_only = true
+format = '[$hostname](bold #057a43) '
+[directory]
+style = 'bold #007694'
+truncation_length = 3
+truncate_to_repo = true
+format = '[$path]($style) '
+[git_branch]
+style = 'bold #8f6000'
+format = '[$symbol$branch]($style) '
+[git_status]
+style = 'bold #c92638'
+format = '([$all_status$ahead_behind]($style))'
+[ruby]
+detect_variables = []
+detect_files = ['Gemfile', '.ruby-version']

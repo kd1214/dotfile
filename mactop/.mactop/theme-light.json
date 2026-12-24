@@ -1,0 +1,15 @@
+{
+  "foreground": "#5b667a",
+  "cpu": "#c92638",
+  "gpu": "#007694",
+  "memory": "#057a43",
+  "ane": "#7454e8",
+  "bandwidth": "#c2247e",
+  "network": "#a65400",
+  "power": "#8f6000",
+  "thunderbolt": "#df3b90",
+  "processList": "#5b667a",
+  "processListDim": "#7081d0",
+  "processListSelected": "#f0f3f4",
+  "systemInfo": "#057a43"
+}

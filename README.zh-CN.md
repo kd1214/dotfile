@@ -14,13 +14,13 @@ dotfiles/
 ├── Brewfile
 ├── zsh/            ~/.zshrc、~/.zprofile
 ├── git/            ~/.gitconfig
-├── bat/            ~/.config/bat (bat 和 delta 共用的 Linkarzu 主题)
+├── bat/            ~/.config/bat (bat 和 delta 共用的 Eldritch Dark 主题)
 ├── lazygit/        ~/.config/lazygit
 ├── sheldon/        ~/.config/sheldon
 ├── nvim/           ~/.config/nvim
 ├── starship/       ~/.config/starship
 ├── opencode/       ~/.config/opencode
-├── agy/            ~/.gemini/antigravity-cli/themes (agy CLI 的 Linkarzu 主题)
+├── agy/            ~/.gemini/antigravity-cli/themes (agy CLI 的 Eldritch 主题)
 ├── rime/             ~/Library/Rime (鼠须管主题)
 ├── rex/            ~/.config/rex
 ├── aerospace/      ~/.config/aerospace
@@ -57,9 +57,9 @@ stow -R -t ~ zsh git sheldon nvim starship opencode agy lazygit \
 
 ## 主题
 
-全局配色是 linkarzu 的调色板。Rex 的主题从 linkarzu 的 Ghostty 主题导入，保存在 Rex 的设置里。
+全局配色统一为 `theme/palettes/` 下的 `eldritch-dark`（默认）与 `eldritch-light`。运行 `just theme eldritch-dark` 或 `just theme eldritch-light` 即可一键重新生成全部工具的配色。Rex 的主题保存在 Rex 的设置里。
 
-Neovim 当前配色是 eldritch，使用 linkarzu 的调色板并开启透明背景。Starship、SketchyBar 和窗口边框用的是同一套 linkarzu 颜色。
+Neovim 当前配色是 eldritch 并开启透明背景。Zed 内置 `Eldritch Dark` 和 `Eldritch Light` 两个变体。Starship、SketchyBar 和窗口边框共用同一套生成色板。
 
 ## 常用命令
 

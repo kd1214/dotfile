@@ -107,7 +107,7 @@
 - `Space c a` 或 `gra` 代码动作，普通模式和可视模式都能用
 - `Space c d` 弹出这一行的诊断（普通模式停在报错行 `250ms` 也会自动浮窗展示；连按两次可进窗复制或对关联行按 `gf` 跳转）
 - `]d` / `[d` 在诊断之间跳，`]e` / `[e` 只在错误之间跳
-- `Space x x` 整个项目的诊断列表，`Space x X` 当前文件，`Space x t` 待办
+- `Space x x` 整个项目的诊断列表（Snacks Picker 大面板 + 左侧相对路径着色 + 右侧代码预览），`Space x X` 当前文件，`Space x t` 待办
 - `]t` / `[t` 在 `TODO` / `FIXME` 之间跳，`Space s t` 把待办列出来
 
 语言服务器还在报旧错时执行 `:LspRestart`。查看装了哪些语言服务器执行 `:Mason`。
@@ -159,7 +159,7 @@
   - 标题：`Space h 1` 到 `Space h 6` 切换当前行的 H1–H6 标题（同级再按一次取消标题）。
   - 列表与复选框（普通模式操作当前行，可视模式操作选区）：`Space m n` 编号列表、`Space m b` 无序列表、`Space m c` 复选框、`Space m t` 切换任务完成状态、`Space m l` 智能循环（纯文本 → 无序列表 → 复选框 → 编号 → 清除）。
   - 批量任务：`Space t c` 把全文所有未完成任务标为完成，`Space t u` 全部重置为未完成。
-- **配色同步**：整套 Neovim 配色（主题、状态栏、Lazygit、Markdown 标题）统一从 `theme/palettes/linkarzu.toml` 生成到 `lua/sethy/palette.lua`。改完调色板后在仓库根目录运行 `python3 theme/gen.py` 即可同步全部工具。
+- **配色同步**：整套 Neovim 配色（主题、状态栏、Lazygit、Markdown 标题）统一从 `theme/palettes/eldritch-dark.toml`（另有 `eldritch-light.toml`）生成到 `lua/sethy/palette.lua`。改完调色板后在仓库根目录运行 `just theme` 即可同步全部工具。
 - **其他**：`Space l` 打开 Lazy 看插件和更新；`Space r e` 重启 Neovim；`Space X` 给当前文件加上可执行权限。
 
 ## 安装了什么
@@ -177,7 +177,7 @@
 | which-key.nvim | `Space` 停住时列出下一键 |
 | flash.nvim | `s` 按两个字符跳转，`S` 按语法节点跳转 |
 | lualine.nvim | 底部状态栏。分支、改动数、诊断个数、文件类型和光标位置。文件名在顶部 winbar 里 |
-| eldritch.nvim | 配色，已改成这套 Linkarzu 暗色，背景透明 |
+| eldritch.nvim | 配色（`eldritch-dark`），背景透明 |
 | nvim-colorizer.lua | 在颜色代码上直接涂出那个颜色 |
 
 ### 编辑
@@ -228,4 +228,4 @@ Lazygit 本体是单独的程序。Neovim 里由 snacks 打开，并套上这套
 
 | 插件 | 作用 |
 | --- | --- |
-| trouble.nvim | `Space x x` 项目诊断，`Space x X` 当前文件，`Space x t` 待办 |
+| trouble.nvim | `Space x q` quickfix，`Space x l` location list，`Space x t` 待办 |
