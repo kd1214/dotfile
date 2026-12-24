@@ -564,9 +564,18 @@ return {
       },
 
       {
+        -- Smart toggle: open when closed, focus when open but unfocused,
+        -- close when already focused.
         "<leader>e",
         function()
-          require("snacks").explorer()
+          local explorer = require("snacks").picker.get({ source = "explorer" })[1]
+          if not explorer then
+            require("snacks").explorer()
+          elseif explorer:is_focused() then
+            explorer:close()
+          else
+            explorer:focus()
+          end
         end,
         desc = "Project explorer",
       },
