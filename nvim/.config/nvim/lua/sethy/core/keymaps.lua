@@ -38,6 +38,21 @@ vim.keymap.set("x", "p", [["_dP]])
 
 vim.keymap.set("i", "<C-c>", "<Esc>")
 vim.keymap.set("n", "<C-c>", ":nohl<CR>", { desc = "Clear search hl", silent = true })
+-- <Esc> clears search highlighting on the way out (normal-mode Esc is a
+-- no-op otherwise, so it's free; in insert mode it still escapes).
+-- nohlsearch alone leaves the "/pattern" message lingering on the cmdline
+-- (persistent messages), so wipe it too. Insert mode needs no extra help:
+-- showmode replaces the message there and clears it on exit.
+vim.keymap.set("n", "<Esc>", function()
+  if vim.v.hlsearch == 1 then
+    vim.cmd("nohlsearch")
+    vim.api.nvim_echo({}, false, {})
+  end
+end, { silent = true, desc = "Clear search highlighting" })
+vim.keymap.set("i", "<Esc>", function()
+  vim.cmd("nohlsearch")
+  return "<Esc>"
+end, { expr = true, silent = true, desc = "Escape and clear search highlighting" })
 
 -- Executes shell command from in here making file executable
 vim.keymap.set("n", "<leader>X", "<cmd>!chmod +x %<CR>", { silent = true, desc = "makes file executable" })
