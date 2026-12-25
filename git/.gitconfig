@@ -33,3 +33,6 @@
 [include]
   # Set your name and email in ~/.gitconfig.local
   path = ~/.gitconfig.local
+[user]
+	name = kd1214
+	email = 373424353+kd1214@users.noreply.github.com
