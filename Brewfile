@@ -43,6 +43,9 @@ brew "git-delta"
 brew "dust"
 brew "cargo-binstall"
 brew "imagemagick" # Neovim's snacks.image converts non-PNG pictures with magick
+brew "ghostscript" # snacks.image renders PDF files with gs
+brew "tectonic" # snacks.image renders LaTeX math expressions
+brew "mermaid-cli" # snacks.image renders Mermaid diagrams with mmdc
 
 # Desktop (macOS)
 brew "sketchybar"

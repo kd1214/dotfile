@@ -93,6 +93,13 @@ return {
     "folke/snacks.nvim",
     priority = 1000,
     lazy = false,
+    init = function()
+      -- Rex is built on libghostty and supports the Kitty graphics protocol,
+      -- but snacks.image only allowlists kitty, ghostty, and wezterm.
+      if vim.env.TERM_PROGRAM == "rex" and not vim.env.SNACKS_GHOSTTY then
+        vim.env.SNACKS_GHOSTTY = "1"
+      end
+    end,
     -- NOTE: Options
     opts = {
       lazygit = {
@@ -340,12 +347,10 @@ return {
         },
       },
       image = {
-        enabled = function()
-          return vim.bo.filetype == "markdown"
-        end,
+        enabled = true,
         doc = {
           float = false, -- show image on cursor hover
-          inline = false, -- show image inline
+          inline = true, -- show image inline
           max_width = 50,
           max_height = 30,
           wo = {
