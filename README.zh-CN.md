@@ -1,6 +1,6 @@
 # dotfiles 使用指南
 
-![dotfiles 预览](https://github.com/d3george/github-static/blob/main/dotfiles/screenshot.png)
+![dotfiles 预览](preview.jpg)
 
 面向 macOS 的 dotfiles。每个顶层目录都是一个 [GNU Stow](https://www.gnu.org/software/stow/) 包，包内路径与 `$HOME` 一致。
 

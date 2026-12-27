@@ -1,6 +1,6 @@
 # dotfiles
 
-![dotfiles preview](https://github.com/d3george/github-static/blob/main/dotfiles/screenshot.png)
+![dotfiles preview](preview.jpg)
 
 macOS dotfiles. Each top-level directory is a [GNU Stow](https://www.gnu.org/software/stow/) package, and the paths inside it match `$HOME`.
 
