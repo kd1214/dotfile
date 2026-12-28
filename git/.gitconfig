@@ -27,9 +27,6 @@
   l = log --oneline --graph --all
   d = diff
   ds = diff --staged
-[user]
-  name = kd1214
-  email = 373424353+kd1214@users.noreply.github.com
 [include]
   # Active dark/light delta theme (symlink managed by theme-switch, zero git diff)
   path = ~/.local/state/theme/delta.gitconfig
