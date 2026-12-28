@@ -410,7 +410,9 @@ def gen_zsh_theme(p):
         ansi_rgb_fg(c["fg"]),    # objects
         ansi_rgb_fg(a["blue"]),  # keys
     ]
+    bat_theme = "GitHub" if mode == "light" else "eldritch-dark"
     return f"""{HEADER}export THEME_VARIANT="{mode}"
+export BAT_THEME="{bat_theme}"
 export STARSHIP_CONFIG="$HOME/.config/starship/starship-{mode}.toml"
 export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/theme-{mode}.yml"
 # jq colors for `curl -s URL | jq` (null, false, true, numbers, strings, arrays, objects, keys).

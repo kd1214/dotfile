@@ -8,8 +8,39 @@ STATE_DIR="$HOME/.local/state/theme"
 MODE_FILE="$STATE_DIR/mode"
 CURRENT_FILE="$STATE_DIR/current"
 ZSH_PIDS_DIR="$STATE_DIR/zsh-pids"
+LOCK_DIR="$STATE_DIR/.lock"
 
 mkdir -p "$STATE_DIR" "$ZSH_PIDS_DIR"
+
+LOCK_HELD=0
+release_lock() {
+  if [[ "$LOCK_HELD" == "1" ]]; then
+    rm -rf "$LOCK_DIR" 2>/dev/null || true
+    LOCK_HELD=0
+  fi
+}
+trap release_lock EXIT
+
+acquire_lock() {
+  local tries=0
+  while ! mkdir "$LOCK_DIR" 2>/dev/null; do
+    # Reclaim stale lock if holder PID is gone.
+    local holder=""
+    [[ -f "$LOCK_DIR/pid" ]] && holder="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
+    if [[ -n "$holder" && "$holder" =~ ^[0-9]+$ ]] && ! kill -0 "$holder" 2>/dev/null; then
+      rm -rf "$LOCK_DIR" 2>/dev/null || true
+      continue
+    fi
+    tries=$((tries + 1))
+    if (( tries >= 50 )); then
+      rm -rf "$LOCK_DIR" 2>/dev/null || true
+      continue
+    fi
+    sleep 0.05
+  done
+  printf '%s\n' "$$" > "$LOCK_DIR/pid"
+  LOCK_HELD=1
+}
 
 system_variant() {
   if [[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null || true)" == "Dark" ]]; then
@@ -95,6 +126,7 @@ apply_variant() {
   fi
 
   printf '%s\n' "$variant" > "$CURRENT_FILE"
+  rm -f "$STATE_DIR/lazygit-theme.yml"
 
   [[ -f "$HOME/.config/delta/theme-${variant}.gitconfig" ]] && \
     ln -sfn "$HOME/.config/delta/theme-${variant}.gitconfig" "$STATE_DIR/delta.gitconfig"
@@ -130,15 +162,16 @@ apply_variant() {
 cmd="${1:-toggle}"
 case "$cmd" in
   toggle)
+    acquire_lock
     mode="$(read_mode)"
     if [[ "$mode" == "auto" ]]; then
       cur="$(system_variant)"
       next="dark"
       [[ "$cur" == "dark" ]] && next="light"
-      # Flipping macOS appearance automatically updates Rex, Zed, Rime, and
-      # triggers appearance-watch; apply_variant immediately for zero latency.
-      set_system_appearance "$next"
+      # Apply immediately under the lock before flipping macOS appearance so the
+      # resulting appearance-watch callback sees current == next and is a no-op.
       apply_variant "$next"
+      set_system_appearance "$next"
       echo "auto -> $next"
     else
       next="dark"
@@ -149,12 +182,14 @@ case "$cmd" in
     fi
     ;;
   auto)
+    acquire_lock
     printf 'auto\n' > "$MODE_FILE"
     cur="$(system_variant)"
     apply_variant "$cur" 1
     echo "auto ($cur)"
     ;;
   dark|light)
+    acquire_lock
     printf '%s\n' "$cmd" > "$MODE_FILE"
     if [[ "${2:-}" == "--system" ]]; then
       set_system_appearance "$cmd"
@@ -163,9 +198,15 @@ case "$cmd" in
     echo "$cmd"
     ;;
   sync)
+    acquire_lock
     mode="$(read_mode)"
     if [[ "$mode" == "auto" ]]; then
-      apply_variant "$(system_variant)"
+      hint="${2:-}"
+      if [[ "$hint" == "dark" || "$hint" == "light" ]]; then
+        apply_variant "$hint"
+      else
+        apply_variant "$(system_variant)"
+      fi
     else
       apply_variant "$mode"
     fi

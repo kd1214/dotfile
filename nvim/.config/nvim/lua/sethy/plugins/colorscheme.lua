@@ -7,8 +7,13 @@ return {
     config = function()
       local function apply_colorscheme()
         package.loaded["sethy.palette"] = nil
+        package.loaded["eldritch.colors"] = nil
+        package.loaded["eldritch.theme"] = nil
         local c = require("sethy.palette")
+        local util = require("eldritch.util")
         vim.o.background = c.mode == "light" and "light" or "dark"
+        util.bg = c.bg
+        util.fg = c.fg
 
         require("eldritch").setup({
         transparent = true,
@@ -65,10 +70,30 @@ return {
             magenta3 = c.pink,
             dark_yellow = c.yellow,
             dark_green = c.green,
+            bg_popup = c.status,
+            bg_statusline = c.status,
+            bg_search = c.selection,
+            fg_sidebar = c.fg,
+            fg_float = c.fg,
+            black = c.bg,
+            border = c.cursorline,
+            border_highlight = c.comment,
           }
           for key, value in pairs(mapped) do
             colors[key] = value
           end
+          util.bg = c.bg
+          util.fg = c.fg
+          colors.diff = {
+            add = util.darken(c.green, 0.15),
+            delete = util.darken(c.error, 0.15),
+            change = util.darken(c.cyan, 0.15),
+            text = c.cyan,
+          }
+          colors.delta = {
+            add = util.darken(c.green, 0.45),
+            delete = util.darken(c.error, 0.45),
+          }
         end,
         on_highlights = function(hl, _)
           local mapped = {
@@ -189,6 +214,9 @@ return {
         pattern = "SIGUSR1",
         callback = function()
           vim.schedule(function()
+            if _G.SetyReloadSnacksLazygit then
+              _G.SetyReloadSnacksLazygit()
+            end
             apply_colorscheme()
             if _G.SetyReloadLualine then
               _G.SetyReloadLualine()

@@ -1,5 +1,6 @@
 # GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py
 export THEME_VARIANT="dark"
+export BAT_THEME="eldritch-dark"
 export STARSHIP_CONFIG="$HOME/.config/starship/starship-dark.toml"
 export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/theme-dark.yml"
 # jq colors for `curl -s URL | jq` (null, false, true, numbers, strings, arrays, objects, keys).

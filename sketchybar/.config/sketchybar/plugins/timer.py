@@ -12,22 +12,54 @@
 #   visibility stay in sync.
 
 import os
+import re
 import signal
 import subprocess
 import sys
 import time
 from datetime import datetime
 
-# define colours (Eldritch purples):
-PURPLE = "0xffa48cf2"
-MAGENTA = "0xfff265b5"
-GREEN = "0xff2fe08f"
+DEFAULT_COLORS = {
+    "PURPLE": "0xff987afb",
+    "MAGENTA": "0xfffca6ff",
+    "GREEN": "0xff37f499",
+}
+
+
+def load_palette_colors():
+    """Read PURPLE/MAGENTA/GREEN from the active SketchyBar colors-{dark,light}.sh."""
+    colors = dict(DEFAULT_COLORS)
+    state_file = os.path.expanduser("~/.local/state/theme/current")
+    mode = "dark"
+    try:
+        with open(state_file, "r", encoding="utf-8") as f:
+            if f.read().strip() == "light":
+                mode = "light"
+    except OSError:
+        pass
+
+    colors_file = os.path.expanduser(f"~/.config/sketchybar/colors-{mode}.sh")
+    try:
+        with open(colors_file, "r", encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r"^\s*export\s+(PURPLE|MAGENTA|GREEN)=(0x[0-9a-fA-F]+)", line)
+                if m:
+                    colors[m.group(1)] = m.group(2)
+    except OSError:
+        pass
+    return colors
+
+
+_COLORS = load_palette_colors()
+PURPLE = _COLORS["PURPLE"]
+MAGENTA = _COLORS["MAGENTA"]
+GREEN = _COLORS["GREEN"]
 
 DEFAULT_ICON = "\uf2f2"  # Nerd Font stopwatch, matches items/timer.sh
 
 # JankyBorders integration:
 SYNC_BORDER_SCRIPT = os.path.expanduser("~/.config/borders/sync-border.sh")
-BORDER_GLOW = "glow(0xfff265b5)"
+BORDER_GLOW = f"glow({MAGENTA})"
 URGENT_COLOR_SECONDS = 60  # label turns magenta this close to the end
 URGENT_BORDER_SECONDS = 10  # border glows and the icon blinks this close
 GLOW_HOLD_SECONDS = 4  # the glow lingers this long after time is up

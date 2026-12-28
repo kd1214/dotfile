@@ -1,4 +1,28 @@
-local c = require("sethy.palette")
+local function build_lazygit_theme()
+  package.loaded["sethy.palette"] = nil
+  local c = require("sethy.palette")
+  return {
+    activeBorderColor = { c.green, "bold" },
+    inactiveBorderColor = { c.scrollbar },
+    searchingActiveBorderColor = { c.yellow, "bold" },
+    optionsTextColor = { c.cyan },
+    selectedLineBgColor = { c.cursorline },
+    inactiveViewSelectedLineBgColor = { c.codeblock },
+    cherryPickedCommitFgColor = { c.green },
+    cherryPickedCommitBgColor = { c.codeblock },
+    markedBaseCommitFgColor = { c.cyan },
+    markedBaseCommitBgColor = { c.codeblock },
+    unstagedChangesColor = { c.error },
+    defaultFgColor = { c.fg },
+  }
+end
+
+function _G.SetyReloadSnacksLazygit()
+  local ok, snacks = pcall(require, "snacks")
+  if ok and snacks.config and snacks.config.lazygit and snacks.config.lazygit.config and snacks.config.lazygit.config.gui then
+    snacks.config.lazygit.config.gui.theme = build_lazygit_theme()
+  end
+end
 
 local function wrap_text(text, max_width)
   local out = {}
@@ -112,20 +136,7 @@ return {
           os = { editPreset = "nvim-remote" },
           gui = {
             nerdFontsVersion = "3",
-            theme = {
-              activeBorderColor = { c.green, "bold" },
-              inactiveBorderColor = { c.scrollbar },
-              searchingActiveBorderColor = { c.yellow, "bold" },
-              optionsTextColor = { c.cyan },
-              selectedLineBgColor = { c.cursorline },
-              inactiveViewSelectedLineBgColor = { c.codeblock },
-              cherryPickedCommitFgColor = { c.green },
-              cherryPickedCommitBgColor = { c.codeblock },
-              markedBaseCommitFgColor = { c.cyan },
-              markedBaseCommitBgColor = { c.codeblock },
-              unstagedChangesColor = { c.error },
-              defaultFgColor = { c.fg },
-            },
+            theme = build_lazygit_theme(),
           },
         },
       },

@@ -3,6 +3,7 @@
  * ~/.local/bin/theme-switch sync whenever AppleInterfaceThemeChangedNotification fires.
  */
 #include <CoreFoundation/CoreFoundation.h>
+#include <dispatch/dispatch.h>
 #include <errno.h>
 #include <limits.h>
 #include <signal.h>
@@ -15,10 +16,25 @@
 extern char **environ;
 
 static char switch_bin[PATH_MAX];
-static CFRunLoopRef main_loop = NULL;
+
+static const char *detect_system_variant(void) {
+  CFPreferencesAppSynchronize(kCFPreferencesAnyApplication);
+  CFPropertyListRef style = CFPreferencesCopyAppValue(
+      CFSTR("AppleInterfaceStyle"), kCFPreferencesAnyApplication);
+  const char *variant = "light";
+  if (style) {
+    if (CFGetTypeID(style) == CFStringGetTypeID() &&
+        CFStringCompare((CFStringRef)style, CFSTR("Dark"), 0) == kCFCompareEqualTo) {
+      variant = "dark";
+    }
+    CFRelease(style);
+  }
+  return variant;
+}
 
 static void run_sync(void) {
-  char *argv[] = { switch_bin, "sync", NULL };
+  const char *variant = detect_system_variant();
+  char *argv[] = { switch_bin, "sync", (char *)variant, NULL };
   pid_t pid = 0;
   if (posix_spawn(&pid, switch_bin, NULL, NULL, argv, environ) == 0 && pid > 0) {
     int status = 0;
@@ -40,11 +56,15 @@ static void on_theme_change(
   run_sync();
 }
 
-static void on_signal(int sig) {
-  (void)sig;
-  if (main_loop) {
-    CFRunLoopStop(main_loop);
-  }
+static dispatch_source_t watch_signal(int sig) {
+  signal(sig, SIG_IGN);
+  dispatch_source_t src = dispatch_source_create(
+      DISPATCH_SOURCE_TYPE_SIGNAL, (uintptr_t)sig, 0, dispatch_get_main_queue());
+  dispatch_source_set_event_handler(src, ^{
+    CFRunLoopStop(CFRunLoopGetMain());
+  });
+  dispatch_resume(src);
+  return src;
 }
 
 int main(void) {
@@ -59,13 +79,12 @@ int main(void) {
     return 1;
   }
 
-  signal(SIGTERM, on_signal);
-  signal(SIGINT, on_signal);
+  dispatch_source_t sigterm_src = watch_signal(SIGTERM);
+  dispatch_source_t sigint_src = watch_signal(SIGINT);
 
   /* Align state once at startup. */
   run_sync();
 
-  main_loop = CFRunLoopGetCurrent();
   CFNotificationCenterRef center = CFNotificationCenterGetDistributedCenter();
   CFStringRef notif = CFSTR("AppleInterfaceThemeChangedNotification");
   CFNotificationCenterAddObserver(
@@ -77,5 +96,8 @@ int main(void) {
       CFNotificationSuspensionBehaviorDeliverImmediately);
 
   CFRunLoopRun();
+
+  dispatch_source_cancel(sigterm_src);
+  dispatch_source_cancel(sigint_src);
   return 0;
 }
