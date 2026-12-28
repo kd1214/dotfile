@@ -61,7 +61,7 @@
     "toggle_relative_line_numbers": true,
     "use_smartcase_find": true,
   },
-  // 当按下 `g` 之后 200ms, 会弹出一个可用快捷键列表
+  // 当按下 `g` 或 `Space` 之后 400ms，会弹出可用快捷键列表
   "which_key": {
     "enabled": true,
     "delay_ms": 400,
@@ -113,11 +113,9 @@
   },
   "title_bar": {
     "show_user_menu": false,
-    // "show_menus": true,
     "show_branch_status_icon": true,
   },
   "status_bar": {
-    // "experimental.show": false,
     "show_active_file": false,
   },
   "toolbar": {

@@ -325,9 +325,8 @@ return {
       },
     })
 
-    -- Instead of using mason enable all configured LSP via `automatic_enable=true`
-    -- Prefer more control by enable manual server call below via vim.lsp.enable("")
-    -- mason config: lua/sethy/plugins/lsp/mason.lua:22
+    -- Instead of letting mason-lspconfig enable every server automatically,
+    -- explicitly enable only the servers configured above (automatic_enable = false in mason.lua).
     vim.lsp.enable({
       "lua_ls",
       "cssls",

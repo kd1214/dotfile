@@ -1,4 +1,4 @@
-# Eldritch Dark. Neovim's Snacks lazygit theme lists the same colors.
+# Default Eldritch Dark theme; runtime dark/light switching overrides gui.theme via LG_CONFIG_FILE.
 gui:
   nerdFontsVersion: "3"
   border: rounded
@@ -35,5 +35,5 @@ git:
   diffRenderers:
     - type: stdinFilter
       name: delta
-      command: delta --dark --paging=never --side-by-side=false
+      command: delta --paging=never --side-by-side=false
       colorArg: always

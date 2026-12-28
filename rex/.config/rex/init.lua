@@ -3,8 +3,7 @@
 -- Rex does not watch this file. Apply with `rex config reload` (or prefix then shift+r).
 -- cmd keys never reach the terminal, so readline keeps its own ctrl+a untouched.
 -- cmd+a now starts a sequence, so Rex's Select All moves to cmd+shift+a.
--- super+i (Ghostty's inspector) has no Rex counterpart.
--- Appearance is not set here: it lives in the Rex app's Settings.
+-- Theme/font settings live in the Rex app's Settings (importable palettes in themes/).
 
 local prefix = "cmd+a>"
 
@@ -34,8 +33,7 @@ for i = 1, 9 do
   rex.bind(prefix .. i, "client.tab.goto", { index = i })
 end
 
--- Splitting. \ and - carry over from the Ghostty keys; z is tmux's zoom,
--- b is aerospace's balance key from its resize mode.
+-- Splitting: \ and - split right/down; z is zoom, b is balance.
 rex.bind(prefix .. "\\", "pane.split.right")
 rex.bind(prefix .. "-", "pane.split.down")
 rex.bind(prefix .. "z", "pane.zoom")

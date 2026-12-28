@@ -4,7 +4,6 @@
     "name": "eldritch-dark",
     "mode": "dark"
   },
-  // Keep your old leader (ctrl+o). Remap open.menu so it does not collide.
   "keybinds": {
     "leader": "ctrl+o",
     "open.menu": "ctrl+shift+o",
@@ -22,10 +21,10 @@
     "session.page.up": "pageup,ctrl+u",
     "session.page.down": "pagedown,ctrl+d",
     "session.interrupt": "escape",
-    "prompt.clear": "ctrl+c",
+    "prompt.clear": "ctrl+c"
   },
   "leader": {
-    "timeout": 1500,
+    "timeout": 1500
   },
-  "animations": true,
+  "animations": true
 }

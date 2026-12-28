@@ -1,22 +1,22 @@
 # AGENTS.md
 
-macOS dotfiles. Each top-level directory is a GNU Stow package whose contents mirror paths under `$HOME`.
+macOS `dotfile` repo. Each top-level directory is a GNU Stow package whose contents mirror paths under `$HOME`.
 
 ## Layout
 
 | Package | Lands at |
 |---------|----------|
-| `zsh` | `~/.zshrc`, `~/.zprofile`, `~/.zshenv`, `~/.config/zsh/` |
-| `git` | `~/.gitconfig`, `~/.config/delta/theme.gitconfig` |
+| `zsh` | `~/.zshrc`, `~/.zprofile`, `~/.zshenv`, `~/.config/zsh/`, `~/.local/bin/theme-switch` |
+| `git` | `~/.gitconfig`, `~/.config/delta/theme-{dark,light}.gitconfig` |
 | `bat` | `~/.config/bat/themes` (the Eldritch Dark syntax theme that delta and bat share) |
 | `lazygit` | `~/.config/lazygit` |
 | `sheldon` | `~/.config/sheldon` |
 | `nvim` | `~/.config/nvim` |
-| `starship` | `~/.config/starship` |
+| `starship` | `~/.config/starship` (`starship-{dark,light}.toml`) |
 | `opencode` | `~/.config/opencode` |
-| `agy` | `~/.gemini/antigravity-cli/themes/eldritch.json` |
-| `rime` | `~/Library/Rime/squirrel.custom.yaml` |
-| `rex` | `~/.config/rex` |
+| `agy` | `~/.local/share/agy-themes/eldritch-{dark,light}.json` (synced by `theme-switch` to `~/.gemini/antigravity-cli/themes/eldritch.json`) |
+| `rime` | `~/Library/Rime/` (`squirrel.custom.yaml`, `default.custom.yaml`, `rime_ice.custom.yaml`, `custom_phrase_mine.txt`) |
+| `rex` | `~/.config/rex` (`init.lua` keybinds + `themes/eldritch-{dark,light}`) |
 | `aerospace` | `~/.config/aerospace` |
 | `karabiner` | `~/.config/karabiner` |
 | `sketchybar` | `~/.config/sketchybar` |
@@ -27,23 +27,30 @@ macOS dotfiles. Each top-level directory is a GNU Stow package whose contents mi
 | `yazi` | `~/.config/yazi` |
 | `mactop` | `~/.mactop` |
 
-Root files (`install.sh`, `Brewfile`, `justfile`, README) are not packages. `theme/` holds the palette source and generator — also not a stow package. `.stow-local-ignore` lists all of them.
+Root files (`install.sh`, `Brewfile`, `justfile`, `README*.md`, `KEYMAP.md`, `AGENTS.md`, `preview.jpg`) are not packages. `theme/` holds the palette source, generator, and macOS appearance watcher — also not a stow package. `.stow-local-ignore` lists all of them.
 
 ## Commands
 
 ```bash
-brew bundle --file=~/dotfiles/Brewfile
-cd ~/dotfiles
-stow -R -t ~ zsh git sheldon nvim starship opencode agy lazygit \
+brew bundle --file=~/dotfile/Brewfile
+cd ~/dotfile
+just stow
+```
+
+Or run Stow directly (use `--no-folding` after pre-creating runtime-state directories so logs/state don't land in the repo):
+
+```bash
+mkdir -p ~/.config/cliamp ~/.mactop ~/.config/rex
+stow --no-folding -R -t ~ zsh git sheldon nvim starship opencode agy lazygit \
   rex aerospace karabiner sketchybar borders zed \
   fastfetch bat cliamp yazi mactop rime
 ```
 
-`install.sh` does Xcode CLT, Homebrew, `brew bundle`, Sheldon lock, stow, the sketchybar helper build, and macOS defaults.
+`install.sh` does Xcode CLT, Homebrew, `brew bundle`, `--no-folding` stow, Sheldon lock, the SketchyBar helper build, the zero-polling `appearance-watch` LaunchAgent, the lazygit Application Support symlink, `bat cache --build`, and macOS defaults.
 
 ## Theme
 
-The palettes are `eldritch-dark` (default) and `eldritch-light` under `theme/palettes/`. Run `just theme eldritch-dark` or `just theme eldritch-light` to regenerate all tool targets. Neovim's active colorscheme is eldritch with a transparent background; Zed ships both `Eldritch Dark` and `Eldritch Light` variants. Rex's theme lives in the Rex app's Settings.
+The palettes are `eldritch-dark` (default) and `eldritch-light` under `theme/palettes/`. Run `just theme` to regenerate all dark + light tool targets, rebuild the `bat` theme cache, and sync runtime links. Switch dark/light at runtime with `Alt+Shift+t` or `theme-switch [toggle|auto|dark|light|status]`; in `auto` mode, `appearance-watch` follows macOS appearance with zero polling. Neovim hot-reloads via `SIGUSR1`; Zed ships both `Eldritch Dark` and `Eldritch Light` variants; Rex themes are generated under `rex/.config/rex/themes/` for import in Rex's Settings.
 
 ## Shell
 
@@ -51,10 +58,10 @@ The palettes are `eldritch-dark` (default) and `eldritch-light` under `theme/pal
 
 ## Rex
 
-Rex is a terminal with a built-in multiplexer and is not on Homebrew. Only its keybinds are in `rex/.config/rex/init.lua`; they use a `cmd+a` prefix (thumb cmd; cmd keys never reach the terminal, so readline keeps its own ctrl+a), with aerospace-inspired keys (hjkl focus, shift+hjkl move, numbers for tabs, an exclusive resize mode on prefix r). Rex's Select All moved from cmd+a to cmd+shift+a. Ghostty and herdr are retired (December 2026): do not reinstall them. Theme, font, and the other appearance settings live in the Rex app's Settings, not in this repo. Apply with `rex config reload`. Outside Rex, `rex` is reachable through `~/.local/bin/rex`, a symlink into the app bundle. The zsh completion in `zsh/.config/zsh/completions/_rex` is generated by `rex completion zsh`.
+Rex is a terminal with a built-in multiplexer and is not on Homebrew. Keybinds live in `rex/.config/rex/init.lua` and use a `cmd+a` prefix (thumb cmd; cmd keys never reach the terminal, so readline keeps its own `ctrl+a`), with AeroSpace-inspired keys (`hjkl` focus, `shift+hjkl` move, numbers for tabs, an exclusive resize mode on `prefix r`). Rex's Select All moved from `cmd+a` to `cmd+shift+a`. Ghostty and herdr are retired: do not reinstall them. Theme, font, and appearance settings live in Rex's Settings (importable palettes are generated in `rex/.config/rex/themes/`). Apply keybind changes with `rex config reload` or `prefix Shift+r`. Outside Rex, `rex` is reachable through `~/.local/bin/rex`, a symlink into the app bundle. The zsh completion in `zsh/.config/zsh/completions/_rex` is generated by `rex completion zsh`.
 
 ## Adding a package
 
 1. Create `<name>/.config/<name>/...` (or `<name>/.file` when the target is `$HOME`).
-2. `stow -R -t ~ <name>` from the repo root.
+2. `stow --no-folding -R -t ~ <name>` from the repo root (and add `<name>` to `justfile` and `install.sh`).
 3. Add the formula or cask to `Brewfile`.

@@ -80,9 +80,15 @@ apply_variant() {
   local prev
   prev="$(read_current)"
 
-  # Always ensure state symlinks exist, then fast-exit if unchanged.
+  # Always ensure state symlinks/targets exist, then fast-exit if unchanged.
   local links_ok=1
   [[ -L "$STATE_DIR/delta.gitconfig" && -L "$STATE_DIR/theme.zsh" ]] || links_ok=0
+  if [[ -f "$HOME/.mactop/theme-${variant}.json" && ! -L "$HOME/.mactop/theme.json" ]]; then
+    links_ok=0
+  fi
+  if [[ -f "$HOME/.local/share/agy-themes/eldritch-${variant}.json" && ! -f "$HOME/.gemini/antigravity-cli/themes/eldritch.json" ]]; then
+    links_ok=0
+  fi
 
   if [[ "$force" != "1" && "$prev" == "$variant" && "$links_ok" == "1" ]]; then
     return 0
@@ -94,8 +100,6 @@ apply_variant() {
     ln -sfn "$HOME/.config/delta/theme-${variant}.gitconfig" "$STATE_DIR/delta.gitconfig"
   [[ -f "$HOME/.config/zsh/theme-${variant}.zsh" ]] && \
     ln -sfn "$HOME/.config/zsh/theme-${variant}.zsh" "$STATE_DIR/theme.zsh"
-  [[ -f "$HOME/.config/lazygit/theme-${variant}.yml" ]] && \
-    ln -sfn "$HOME/.config/lazygit/theme-${variant}.yml" "$STATE_DIR/lazygit-theme.yml"
   if [[ -f "$HOME/.mactop/theme-${variant}.json" ]]; then
     ln -sfn "$HOME/.mactop/theme-${variant}.json" "$HOME/.mactop/theme.json"
   fi

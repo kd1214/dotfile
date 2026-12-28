@@ -26,7 +26,7 @@ brew bundle --file="$DOTFILES_DIR/Brewfile"
 
 echo "Stowing packages..."
 # Pre-create directories where tools write runtime logs/state so Stow symlinks
-# individual files instead of folding the entire directory into the dotfiles repo.
+# individual files instead of folding the entire directory into the dotfile repo.
 mkdir -p "$HOME/.config/cliamp" "$HOME/.mactop" "$HOME/.config/rex"
 stow --no-folding -R -t "$HOME" \
   zsh git sheldon nvim starship opencode agy lazygit \

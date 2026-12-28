@@ -129,7 +129,6 @@ return {
           },
         },
       },
-      notify = { enabled = false },
       notifier = { enabled = false },
       styles = {
         input = {
@@ -298,34 +297,6 @@ return {
               { win = "preview", title = "{preview}", width = 0.6, height = 0.4, border = "top" },
             },
           },
-          telescope = {
-            reverse = true, -- set to false for search bar to be on top
-            layout = {
-              box = "horizontal",
-              backdrop = false,
-              width = 0.8,
-              height = 0.9,
-              border = "none",
-              {
-                box = "vertical",
-                { win = "list", title = " Results ", title_pos = "center", border = "rounded" },
-                {
-                  win = "input",
-                  height = 1,
-                  border = "rounded",
-                  title = "{title} {live} {flags}",
-                  title_pos = "center",
-                },
-              },
-              {
-                win = "preview",
-                title = "{preview:Preview}",
-                width = 0.50,
-                border = "rounded",
-                title_pos = "center",
-              },
-            },
-          },
           ivy = {
             layout = {
               box = "vertical",
@@ -369,8 +340,6 @@ return {
           "public",
           "media",
           "attachments",
-          "Archives/All-Vault-Images/",
-          "~/Library",
           "~/Downloads",
         },
       },
@@ -380,14 +349,6 @@ return {
           { section = "header" },
           { section = "keys", gap = 1, padding = 1 },
           { section = "startup" },
-          -- {
-          --     section = "terminal",
-          --     cmd = "ascii-image-converter ~/Desktop/Others/profile.png -C -c",
-          --     random = 15,
-          --     pane = 2,
-          --     indent = 15,
-          --     height = 20,
-          -- },
         },
       },
     },
@@ -663,28 +624,6 @@ return {
           require("snacks").picker.diagnostics_buffer()
         end,
         desc = "Buffer diagnostics",
-      },
-    },
-  },
-  -- NOTE: todo comments w/ snacks
-  {
-    "folke/todo-comments.nvim",
-    event = { "BufReadPre", "BufNewFile" },
-    optional = true,
-    keys = {
-      {
-        "<leader>st",
-        function()
-          require("snacks").picker.todo_comments()
-        end,
-        desc = "Todo",
-      },
-      {
-        "<leader>sT",
-        function()
-          require("snacks").picker.todo_comments({ keywords = { "TODO", "FORGETNOT", "FIXME" } })
-        end,
-        desc = "Todo / FIXME",
       },
     },
   },

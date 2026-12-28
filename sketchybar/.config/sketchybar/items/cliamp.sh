@@ -46,17 +46,7 @@ sketchybar --add item cliamp.next q \
                  label.y_offset=4 \
                  scroll_texts=off \
                  drawing=off \
-                 click_script="$PLUGIN_DIR/cliamp.sh popup" \
                  script="$PLUGIN_DIR/cliamp.sh" \
-                 popup.align=center \
-                 popup.y_offset=6 \
-                 popup.height=180 \
-                 popup.blur_radius=0 \
-                 popup.background.color="$TRANSPARENT" \
-                 popup.background.border_width=0 \
-                 popup.background.corner_radius=0 \
-                 popup.background.shadow.drawing=off \
-                 popup.background.drawing=on \
            --add item cliamp.lyric e \
            --set cliamp.lyric \
                  icon.drawing=off \
@@ -73,19 +63,6 @@ sketchybar --add item cliamp.next q \
                  y_offset=-8 \
                  scroll_texts=off \
                  drawing=off \
-                 click_script="$PLUGIN_DIR/cliamp.sh popup" \
-           --add item cliamp.card popup.cliamp.title \
-           --set cliamp.card \
-                 icon.drawing=off \
-                 label.drawing=off \
-                 background.drawing=on \
-                 background.color="$TRANSPARENT" \
-                 background.border_width=0 \
-                 background.height=180 \
-                 background.corner_radius=0 \
-                 padding_left=0 \
-                 padding_right=0 \
-                 click_script="rm -f \"\$HOME/.cache/sketchybar/cliamp-popup.on\"; sketchybar --set cliamp.title popup.drawing=off" \
            --add bracket cliamp.group cliamp.prev cliamp.play cliamp.next cliamp.title cliamp.lyric \
            --set cliamp.group \
                  background.drawing=off \

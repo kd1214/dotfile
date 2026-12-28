@@ -11,13 +11,11 @@ CACHE_LYRICS="$CACHE_DIR/cliamp-lyrics.json"
 CACHE_STATE="$CACHE_DIR/cliamp-bar.state"
 
 hide() {
-  rm -f "$CACHE_DIR/cliamp-popup.on" "$CACHE_STATE"
-  mkdir -p "$CACHE_DIR"
-  touch "$CACHE_DIR/cliamp-bar.off"
+  rm -f "$CACHE_STATE"
   sketchybar --set cliamp.prev drawing=off \
              --set cliamp.play drawing=off \
              --set cliamp.next drawing=off \
-             --set cliamp.title drawing=off popup.drawing=off \
+             --set cliamp.title drawing=off \
              --set cliamp.lyric drawing=off \
              --set cliamp.group drawing=off
 }
@@ -31,42 +29,22 @@ show() {
              --set cliamp.group drawing=on
 }
 
-# Soften lyric line changes: fade the text in over ~200ms instead of
-# popping it in. Alpha steps over $GREY (b7bfce); keep in sync with colors.sh.
+# Soften lyric line changes: fade the text in over ~200ms over $GREY RGB.
 fade_lyric() {
   local text="$1"
+  local rgb="${GREY#0x??}"
   if [ -z "$text" ]; then
     sketchybar --set cliamp.lyric drawing=off
     return
   fi
   (
-    sketchybar --set cliamp.lyric drawing=on label="$text" label.color=0x22b7bfce
+    sketchybar --set cliamp.lyric drawing=on label="$text" label.color="0x22${rgb}"
     for alpha in 0x55 0x88 0xbb 0xff; do
-      sketchybar --set cliamp.lyric label.color="$alpha"b7bfce
+      sketchybar --set cliamp.lyric label.color="${alpha}${rgb}"
       sleep 0.04
     done
   ) >/dev/null 2>&1 &
 }
-
-if [ "$1" = "popup" ]; then
-  mkdir -p "$CACHE_DIR"
-  if [ -f "$CACHE_DIR/cliamp-popup.on" ]; then
-    rm -f "$CACHE_DIR/cliamp-popup.on"
-    sketchybar --set cliamp.title popup.drawing=off
-  else
-    rm -f "$CACHE_DIR/apple-popup.on"
-    sketchybar --set volume_icon popup.drawing=off \
-               --set mic popup.drawing=off \
-               --set apple.logo popup.drawing=off \
-               --set timer popup.drawing=off \
-               --set cpu.graph popup.drawing=off \
-               --set ram.graph popup.drawing=off \
-               --set gpu.graph popup.drawing=off
-    touch "$CACHE_DIR/cliamp-popup.on"
-    sketchybar --set cliamp.title popup.drawing=on
-  fi
-  exit 0
-fi
 
 if [ "$1" = "prev" ] || [ "$1" = "next" ] || [ "$1" = "toggle" ]; then
   cliamp "$1" >/dev/null 2>&1
@@ -78,12 +56,11 @@ JSON=$(cliamp status --json 2>/dev/null) || {
 }
 
 OK=$(printf '%s' "$JSON" | jq -r '.ok // false')
-IFS=$'\x1f' read -r TITLE ARTIST ALBUM STATE POS TRACK_ID < <(
+IFS=$'\x1f' read -r TITLE ARTIST STATE POS TRACK_ID < <(
   printf '%s' "$JSON" | jq -r '
     [
       .track.title // "",
       .track.artist // "",
-      .track.album // "",
       .state // "",
       ((.position // 0) | tostring),
       (.track.path // ((.track.artist // "") + " — " + (.track.title // "")))
@@ -119,10 +96,8 @@ LYRIC=$(jq -r --argjson pos "${POS:-0}" '
 ' "$CACHE_LYRICS" 2>/dev/null)
 
 if [ "$STATE" = "playing" ]; then
-  rm -f "$CACHE_DIR/cliamp-bar.off"
   snapshot=$'playing\x1f'"$LABEL"$'\x1f'"${LYRIC:- }"
 else
-  touch "$CACHE_DIR/cliamp-bar.off"
   snapshot=$'idle\x1f'"$LABEL"
 fi
 previous="$(cat "$CACHE_STATE" 2>/dev/null || true)"

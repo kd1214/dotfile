@@ -1,5 +1,3 @@
-vim.g.netrw_banner = 0
-
 vim.opt.termguicolors = true
 vim.opt.nu = true
 vim.opt.relativenumber = true
@@ -64,8 +62,7 @@ end
 vim.o.tabline = "%!v:lua.SetyTabline()"
 
 -- Winbar layout: modified flag and filename on the left, directory on the right.
--- filename, with the directory on the right. The statusline below no longer
--- repeats the name. Colors are WinBar1-3 in plugins/colorscheme.lua.
+-- The statusline below no longer repeats the filename. Colors are WinBar1-3 in plugins/colorscheme.lua.
 local function shorten_path(path)
   -- Keep the root and the last six directories. A deep project does not fit.
   -- The root is taken off first: left in, "~" would count as a directory.
@@ -104,7 +101,6 @@ vim.api.nvim_create_autocmd({ "WinEnter", "BufEnter", "BufFilePost" }, {
 vim.opt.guicursor = "n-v-c-sm:block,i-ci-ve:ver25-blinkwait700-blinkon400-blinkoff250,r-cr-o:hor20"
 vim.opt.isfname:append("@-@")
 vim.opt.updatetime = 250
-vim.opt.colorcolumn = "0"
 vim.opt.clipboard:append("unnamedplus")
 vim.opt.mouse = "a"
 

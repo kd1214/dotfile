@@ -16,7 +16,7 @@ vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
   group = vim.api.nvim_create_augroup("SetyChecktime", { clear = true }),
   desc = "Check if file changed outside Neovim",
   callback = function()
-    if vim.o.buftype ~= "nofile" then
+    if vim.bo.buftype ~= "nofile" then
       vim.cmd("checktime")
     end
   end,
@@ -49,9 +49,7 @@ vim.api.nvim_create_autocmd("FileType", {
     "checkhealth",
     "gitsigns-blame",
     "help",
-    "lspinfo",
     "man",
-    "notify",
     "qf",
     "startuptime",
   },

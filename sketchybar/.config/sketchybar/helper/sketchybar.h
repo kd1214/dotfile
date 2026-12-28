@@ -5,7 +5,6 @@
 #include <mach/message.h>
 #include <bootstrap.h>
 #include <stdlib.h>
-#include <pthread.h>
 #include <stdio.h>
 
 typedef char* env;
@@ -30,7 +29,6 @@ struct mach_server {
   mach_port_t port;
   mach_port_t bs_port;
 
-  pthread_t thread;
   mach_handler* handler;
 };
 

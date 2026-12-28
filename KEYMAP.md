@@ -36,7 +36,7 @@ Neovim 的日常用法在 `nvim/.config/nvim/USAGE.md`。
 | 诊断列表 | `Space x x` 整个项目，`Space x X` 当前文件 | 同样 |
 | 行 blame | `Space g b` | `Space g b` |
 | 当前 diff | `Space g d` 列出改动块 | `Space g d` 展开光标处的 diff |
-| Lazygit | `Space g g` 打开，再按一次藏起；里面按 `q` 退出 | 右侧 Git 面板 |
+| Lazygit | `Space g g` 打开，普通模式下再按一次藏起；里面按 `q` 退出 | 右侧 Git 面板 |
 | 终端 | `Space f t` | `Space f t` |
 | 窗格 | `Ctrl-h` `Ctrl-j` `Ctrl-k` `Ctrl-l` | 同样 |
 | 左右分屏 / 上下分屏 | `Space w \|` / `Space w -` | 同样 |
@@ -63,6 +63,8 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 | `]d` / `[d` | 下一条 / 上一条诊断 |
 | `]e` / `[e` | 下一条 / 上一条错误（仅 ERROR） |
 | `]b` / `[b` | 下一个 / 上一个缓冲区 |
+| `]h` / `[h` | 下一个 / 上一个 Git 改动块（两端都有） |
+| `ih` | 选中当前 Git 改动块（操作等待 / 可视模式） |
 | `]]` / `[[` | 当前文件的下一个 / 上一个同名符号引用 |
 | `]f` / `[f` | 下一个 / 上一个函数（`F` 跳到函数尾，`a` 跳参数，`C` 跳类） |
 | `af` / `if` 等 | 增强文本对象（函数、类 `ac`/`ic`、参数 `aa`/`ia`、下一个引号 `in"`） |
@@ -110,27 +112,27 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 | | `sr` | 在项目里替换。光标下的词会填进搜索框，右边能预览 | Neovim |
 | | `sR` | 恢复上一次搜索 | Neovim |
 | | `st` / `sT` | 待办 / 待办里的 FIXME | Neovim |
-| | `gs` | 切换 Git 分支 | Neovim |
 | `e` | `e` | 项目树 | 都有 |
 | `c` 代码 | `ca` | 代码动作 | 都有 |
 | | `cr` | 重命名符号 | 都有 |
 | | `cR` | 重命名文件 | Neovim |
 | | `cd` | 当前行诊断；Zed 里是当前文件的诊断列表 | 都有 |
 | | `cf` | 格式化 | 都有 |
+| | `ce` | Emmet 缩写展开 | Neovim |
 | | `cw` | 去掉行尾空格 | Neovim |
-| `g` Git | `gg` | Lazygit，仓库根。再按一次藏起 | Neovim |
+| `g` Git | `gg` | Lazygit，仓库根（普通模式下再按一次藏起） | Neovim |
 | | `gG` | Lazygit，当前目录 | Neovim |
 | | `gl` | Lazygit 日志 | Neovim |
 | | `gd` | 改动块列表；Zed 里展开光标处的 diff | 都有 |
 | | `gf` | 当前文件的历史，在 Lazygit 里打开 | Neovim |
 | | `gb` | 这一行的 blame | 都有 |
+| | `gs` | 切换 Git 分支 | Neovim |
 | | `ghs` / `ghr` | 暂存 / 还原这个 hunk | Neovim |
 | | `ghS` / `ghR` | 暂存 / 还原整个文件 | Neovim |
 | | `ghu` | 撤销上一次暂存 | Neovim |
 | | `ghp` | 预览 hunk | Neovim |
 | | `ghd` / `ghD` | 和索引比 / 和上一提交比 | Neovim |
 | | `ghB` | 开关行内 blame | Neovim |
-| | `]h` / `[h` | 下一个 / 上一个 hunk | 都有 |
 | `w` 窗口 | `w\|` | 左右分屏 | 都有 |
 | | `w-` | 上下分屏 | 都有 |
 | | `wd` | 关掉当前分屏；Zed 里关掉当前标签 | 都有 |
@@ -139,6 +141,7 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 | | `]` / `[` | 下一个 / 上一个 | Neovim |
 | | `d` | 关闭 | Neovim |
 | `b` 缓冲 | `bb` | 切到上一个缓冲，和 `Ctrl-6` 相同 | 都有 |
+| | `bs` | 保存当前缓冲（`:update`） | Neovim |
 | | `bd` | 关掉当前缓冲，窗格还在 | 都有 |
 | | `bo` | 关掉其它缓冲 | 都有 |
 | 数字 | `1`–`9` | 当前窗格里的前几个标签 | Zed |
@@ -156,7 +159,7 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 | | `ql` / `qd` | 恢复上次会话 / 本次不保存会话 | Neovim |
 | `l` | `l` | 打开 Lazy | Neovim |
 
-当前文件里搜索用 `/`，`n` / `N` 到下一处和上一处，光标保持在屏幕中间。普通模式 `Ctrl-c` 清掉搜索高亮。
+当前文件里搜索用 `/`，`n` / `N` 到下一处和上一处，光标保持在屏幕中间。普通模式 `Esc` 或 `Ctrl-c` 清掉搜索高亮。
 
 项目树 `Space e` 里：`a` 新建（以 `/` 结尾是文件夹），`r` 改名，`d` 删除。`Tab` 多选后 `m` 移动、`c` 复制。
 
@@ -164,6 +167,6 @@ Zed 的 `K` 在键位文件里写成 `shift-k`，按下去就是 Shift 加 k。
 
 ## 留下的个人键
 
-`Ctrl-d` / `Ctrl-u` / `n` 之后光标居中。可视模式粘贴时，原来复制的内容还留在寄存器里。`Space X` 给当前文件加上可执行权限。`Space r e` 重启 Neovim。`u` 撤销。Markdown 里：`Space h 1`–`6` 切换标题，`Space t c`/`u` 全部任务完成/未完成，`Space m n`/`b`/`c`/`t`/`l` 切换编号、列表、复选框与任务状态。
+`Ctrl-d` / `Ctrl-u` / `n` 之后光标居中。可视模式粘贴时，原来复制的内容还留在寄存器里。`Space X` 给当前文件加上可执行权限。`Space r e` 重启 Neovim。Markdown 里：`Space h 1`–`6` 切换标题，`Space t c`/`u` 全部任务完成/未完成，`Space m n`/`b`/`c`/`t`/`l` 切换编号、列表、复选框与任务状态。
 
 Zed 里另外留着 `Space c z` 居中布局，以及 `Space m P` 在旁边打开 Markdown 预览。

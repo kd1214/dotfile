@@ -40,8 +40,8 @@
                                 "type": "basic"
                             },
                             {
+                                "description": "Avoid starting sysdiagnose with the built-in macOS shortcut cmd+shift+option+ctrl+/",
                                 "from": {
-                                    "description": "Avoid starting sysdiagnose with the built-in macOS shortcut cmd+shift+option+ctrl+/",
                                     "key_code": "slash",
                                     "modifiers": { "mandatory": ["command", "shift", "option", "control"] }
                                 },
@@ -51,7 +51,7 @@
                         ]
                     },
                     {
-                        "description": "Hyper + i/j/k/l == vim directional Keys",
+                        "description": "Hyper + h/j/k/l/; == vim directional keys & line end",
                         "manipulators": [
                             {
                                 "from": {

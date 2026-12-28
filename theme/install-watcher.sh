@@ -3,7 +3,8 @@
 set -euo pipefail
 
 THEME_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LABEL="com.dotfiles.appearance-watch"
+LABEL="com.dotfile.appearance-watch"
+LEGACY_LABEL="com.dotfiles.appearance-watch"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 BIN="$HOME/.local/bin/appearance-watch"
 
@@ -32,6 +33,9 @@ cat > "$PLIST" <<EOF
 EOF
 
 UID_NUM="$(id -u)"
+# Clean up legacy com.dotfiles.appearance-watch LaunchAgent if present.
+launchctl bootout "gui/$UID_NUM/$LEGACY_LABEL" >/dev/null 2>&1 || true
+rm -f "$HOME/Library/LaunchAgents/$LEGACY_LABEL.plist"
 launchctl bootout "gui/$UID_NUM/$LABEL" >/dev/null 2>&1 || true
 launchctl bootstrap "gui/$UID_NUM" "$PLIST"
 echo "Installed and started $LABEL ($BIN)"

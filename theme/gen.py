@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Generate every tool's color file from a palette in theme/palettes/.
+"""Generate every tool's dual-mode color files from theme/palettes/.
 
 Usage:
-  python3 theme/gen.py                  # defaults to eldritch-dark
-  python3 theme/gen.py eldritch-light   # switch to eldritch-light
-  python3 theme/gen.py --list           # list available palettes
+  python3 theme/gen.py          # regenerate all dark + light targets
+  python3 theme/gen.py --list   # list available palettes
 
 Each generated file carries a "GENERATED" header. Edit the palette,
-run this script, then commit the diff.
+run this script (or `just theme`), then commit the diff.
 """
-import tomllib
+import glob
 import json
 import os
+import re
 import sys
-import glob
+import tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PALETTES_DIR = os.path.join(ROOT, "theme", "palettes")
@@ -28,15 +28,10 @@ def list_palettes():
     )
 
 
-def load(theme=None):
-    available = list_palettes()
-    if not available:
-        sys.exit("No palettes found in theme/palettes/")
-    if theme is None:
-        theme = "eldritch-dark" if "eldritch-dark" in available else available[0]
+def load(theme):
     path = os.path.join(PALETTES_DIR, f"{theme}.toml")
     if not os.path.exists(path):
-        sys.exit(f"Palette not found: {path}. Available: {available}")
+        sys.exit(f"Palette not found: {path}. Available: {list_palettes()}")
     with open(path, "rb") as f:
         return tomllib.load(f)
 
@@ -195,7 +190,7 @@ rules = [
 
 
 def gen_starship(p):
-    a, c, n = p["ansi"], p["core"], p["neutral"]
+    a = p["ansi"]
     return f"""{HEADER}# Prompt shape from the palette. Colors are the active theme.
 format = \"\"\"
 $hostname\\
@@ -261,7 +256,6 @@ def gen_lazygit_theme_block(p):
     ]
     lines = []
     for key, vals in entries:
-        items = ", ".join(f'"{v}"' for v in vals)
         lines.append(f"    {key}:")
         for v in vals:
             lines.append(f"      - \"{v}\"")
@@ -272,7 +266,6 @@ def replace_in_file(path, marker, replacement):
     """Replace a marked block in a file."""
     with open(path) as f:
         src = f.read()
-    import re
     pattern = re.escape(marker) + r".*?(?=\n\S|\Z)"
     new = re.sub(pattern, replacement, src, count=1, flags=re.DOTALL)
     if new != src:
@@ -737,7 +730,7 @@ def gen_zed_theme_family():
     return json.dumps(d, indent=2) + "\n"
 
 
-def gen_ghostty_theme(p):
+def gen_rex_theme(p):
     """Generate a Ghostty-format theme file for Rex's Import Theme dialog."""
     a, c, u = p["ansi"], p["core"], p["ui"]
     is_light = p.get("meta", {}).get("mode") == "light"
@@ -792,14 +785,13 @@ def main():
         write(f"zsh/.config/zsh/theme-{mode}.zsh", gen_zsh_theme(p))
         write(f"git/.config/delta/theme-{mode}.gitconfig", gen_delta_theme(p))
         write(f"lazygit/.config/lazygit/theme-{mode}.yml", gen_lazygit_theme_file(p))
-        write(f"rex/.config/rex/themes/{name}", gen_ghostty_theme(p))
+        write(f"rex/.config/rex/themes/{name}", gen_rex_theme(p))
 
     # Dynamic dispatchers / unified bundles (zero git dirty state on runtime switch)
     p_dark = load("eldritch-dark")
     write("sketchybar/.config/sketchybar/colors.sh", gen_colors_dispatcher())
     write("borders/.config/borders/bordersrc", gen_borders())
     write("yazi/.config/yazi/theme.toml", gen_yazi_theme_router())
-    write("starship/.config/starship/starship.toml", gen_starship(p_dark))
     write("nvim/.config/nvim/lua/sethy/palette.lua", gen_nvim_palette_dispatcher())
     write("zed/.config/zed/themes/eldritch.json", gen_zed_theme_family())
     lazygit_cfg = os.path.join(ROOT, "lazygit/.config/lazygit/config.yml")

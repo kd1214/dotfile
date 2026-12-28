@@ -94,7 +94,6 @@
       "comment": "$hue.neutral.400",
       "keyword": "$hue.green.200",
       "function": "$hue.purple.200",
-      "function": "$hue.purple.200",
       "variable": "$hue.cyan.200",
       "string": "$hue.yellow.200",
       "number": "$hue.red.200",

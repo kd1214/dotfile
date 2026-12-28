@@ -1,7 +1,5 @@
 #!/bin/bash
 
-# Filename: ~/github/dotfiles-latest/sketchybar/felixkratz-linkarzu/plugins/disk.sh
-
 # Shows the used percentage of the startup disk and pushes it to the disk
 # graph: white, yellow above 65%, red above 90%.
 source "$CONFIG_DIR/colors.sh"

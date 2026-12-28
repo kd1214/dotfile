@@ -144,8 +144,8 @@ return {
             SnacksPickerPathIgnored = { fg = c.comment },
             SnacksPickerPathHidden = { fg = c.comment },
           }
-          -- Picker and file tree follow the terminal background, so Ghostty's
-          -- window opacity applies. The current row stays a solid gray.
+          -- Picker and file tree follow the terminal background, so the
+          -- terminal's window opacity applies. The current row stays a solid gray.
           local picker_body = { fg = c.fg, bg = "NONE" }
           local picker_border = { fg = c.green, bg = "NONE" }
           local picker_line = { fg = c.fg, bg = c.cursorline }

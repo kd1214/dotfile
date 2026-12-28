@@ -4,10 +4,8 @@ export PATH="/opt/homebrew/bin:$PATH"
 FLAG="${HOME}/.cache/sketchybar/apple-popup.on"
 
 close_others() {
-  rm -f "${HOME}/.cache/sketchybar/cliamp-popup.on"
   sketchybar --set volume_icon popup.drawing=off \
              --set mic popup.drawing=off \
-             --set cliamp.title popup.drawing=off \
              --set timer popup.drawing=off \
              --set cpu.graph popup.drawing=off \
              --set ram.graph popup.drawing=off \

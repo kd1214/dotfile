@@ -92,13 +92,10 @@ source "$ITEM_DIR/cpu.sh"
 source "$ITEM_DIR/ram.sh"
 source "$ITEM_DIR/gpu.sh"
 source "$ITEM_DIR/disk.sh"
-source "$ITEM_DIR/notification.sh"
 
 sketchybar --add item toggler left \
            --set toggler drawing=off updates=on script="$PLUGIN_DIR/toggle.sh" \
            --subscribe toggler front_app_switched
-
-launchctl unload -F /System/Library/LaunchAgents/com.apple.OSDUIHelper.plist >/dev/null 2>&1 || true
 
 sketchybar --hotload on
 sketchybar --update

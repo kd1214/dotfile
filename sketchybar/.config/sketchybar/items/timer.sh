@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 
-sketchybar --add event reset_timer
-
 timer=(
-  script="${PLUGIN_DIR}/reset_timer.sh"
   icon=""
   icon.color="$PURPLE"
   popup.height=28
@@ -82,7 +79,6 @@ preset7=(
 
 sketchybar --add item timer left \
   --set timer "${timer[@]}" \
-  --subscribe timer reset_timer \
   --add item timer.stopwatch popup.timer \
   --set timer.stopwatch "${stopwatch[@]}" \
   --add item timer.stop popup.timer \

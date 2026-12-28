@@ -21,7 +21,8 @@ zen_off() {
              --set wifi drawing=on \
              --set timer drawing=on \
              --set '/disk.*/' drawing=on \
-             --set '/gpu.*/' drawing=on
+             --set '/gpu.*/' drawing=on \
+             --update dnd
 }
 
 if [ -f "$FLAG" ]; then

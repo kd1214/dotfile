@@ -33,7 +33,7 @@ vim.keymap.set("n", "N", "Nzzzv")
 vim.keymap.set("v", "<", "<gv", opts)
 vim.keymap.set("v", ">", ">gv", opts)
 
--- paste over selection without loosing yanked
+-- paste over selection without losing yanked
 vim.keymap.set("x", "p", [["_dP]])
 
 vim.keymap.set("i", "<C-c>", "<Esc>")

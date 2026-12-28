@@ -1,5 +1,5 @@
-# Dotfiles dependency bundle.
-# Run: brew bundle --file=~/dotfiles/Brewfile
+# dotfile dependency bundle.
+# Run: brew bundle --file=~/dotfile/Brewfile
 
 # Taps for formulae/casks not in homebrew-core
 tap "FelixKratz/formulae"

@@ -1,11 +1,10 @@
 return {
   "MeanderingProgrammer/render-markdown.nvim",
-  enabled = true,
   dependencies = {
     "nvim-treesitter/nvim-treesitter",
   },
   ---@module 'render-markdown'
-  ft = { "markdown", "norg", "rmd", "org" },
+  ft = { "markdown" },
   opts = {
     restart_highlighter = true,
     heading = {

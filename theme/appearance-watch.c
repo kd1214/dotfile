@@ -3,6 +3,7 @@
  * ~/.local/bin/theme-switch sync whenever AppleInterfaceThemeChangedNotification fires.
  */
 #include <CoreFoundation/CoreFoundation.h>
+#include <errno.h>
 #include <limits.h>
 #include <signal.h>
 #include <spawn.h>

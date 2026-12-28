@@ -7,10 +7,9 @@
 # Integration points:
 # - writes the countdown into the "timer" bar item (icon + label)
 # - drives JankyBorders: glow(...) during the last seconds of a countdown
-#   and for a few seconds after it finishes, then always restores
-#   BORDER_NORMAL. Keep BORDER_NORMAL in sync with
-#   borders/.config/borders/bordersrc — if you change the border config
-#   there while a timer is running, the restore will override it once.
+#   and for a few seconds after it finishes, then delegates restoration to
+#   ~/.config/borders/sync-border.sh so dark/light color & single-window
+#   visibility stay in sync.
 
 import os
 import signal
@@ -18,29 +17,17 @@ import subprocess
 import sys
 import time
 from datetime import datetime
-from pathlib import Path
-
-
-HERE = Path(__file__).resolve().parent
-VENV_PATH = HERE / ".venv"
-REQUIREMENTS_PATH = HERE / "requirements.txt"
-
-
-def ensure_venv():
-    # The timer only uses the standard library, so no venv is needed.
-    return
-
 
 # define colours (Eldritch purples):
-PURPLE = str("0xffa48cf2")
-MAGENTA = str("0xfff265b5")
-GREEN = str("0xff2fe08f")
+PURPLE = "0xffa48cf2"
+MAGENTA = "0xfff265b5"
+GREEN = "0xff2fe08f"
 
 DEFAULT_ICON = "\uf2f2"  # Nerd Font stopwatch, matches items/timer.sh
 
-# JankyBorders integration — keep BORDER_NORMAL in sync with bordersrc:
-BORDER_NORMAL = str("gradient(top_left=0xff37f499,bottom_right=0xfff265b5)")
-BORDER_GLOW = str("glow(0xfff265b5)")
+# JankyBorders integration:
+SYNC_BORDER_SCRIPT = os.path.expanduser("~/.config/borders/sync-border.sh")
+BORDER_GLOW = "glow(0xfff265b5)"
 URGENT_COLOR_SECONDS = 60  # label turns magenta this close to the end
 URGENT_BORDER_SECONDS = 10  # border glows and the icon blinks this close
 GLOW_HOLD_SECONDS = 4  # the glow lingers this long after time is up
@@ -73,7 +60,6 @@ STANDING_SEQUENCE_STOP_HOUR = 20
 
 # main function:
 def main(argv):
-    ensure_venv()
     if len(argv) < 2:
         print_usage()
         sys.exit(1)
@@ -190,7 +176,7 @@ def setup_signal_handlers():
 def handle_exit(signum, frame):
     # A newer timer instance (or an explicit kill) took over: never leave
     # the border stuck in glow mode.
-    set_border(BORDER_NORMAL)
+    restore_border()
     remove_pid_file()
     sys.exit(0)
 
@@ -310,7 +296,7 @@ def stop_running(clear_label):
         pass
 
     if clear_label:
-        set_border(BORDER_NORMAL)
+        restore_border()
         reset_item()
 
 
@@ -353,7 +339,7 @@ def run_sequence(phases):
             finish_phase(phase["sound"], next_label)
 
             if standing and is_after_standing_sequence_cutoff():
-                set_border(BORDER_NORMAL)
+                restore_border()
                 reset_item()
                 remove_pid_file()
                 return
@@ -378,10 +364,10 @@ def next_action_message(label):
         return "Sit Down!!"
 
     if normalized_label == "break":
-        return "Focus!!"
+        return "Break!!"
 
     if normalized_label == "focus":
-        return "Break!!"
+        return "Focus!!"
 
     return "Time Up!"
 
@@ -416,6 +402,11 @@ def count_down(start_time, end_time, label, color_normal=PURPLE, icon=None, icon
 
 def set_border(style):
     subprocess.run(["borders", "active_color=" + style], check=False)
+
+
+def restore_border():
+    if os.path.isfile(SYNC_BORDER_SCRIPT):
+        subprocess.run(["/bin/bash", SYNC_BORDER_SCRIPT], check=False)
 
 
 def set_timer_item(label=None, color=None, icon=None, icon_color=None, icon_drawing=None):
@@ -457,7 +448,7 @@ def finish_one_shot():
     set_timer_item(label="Time Up!", color=MAGENTA)
     play("Blow", 2)
     time.sleep(GLOW_HOLD_SECONDS)
-    set_border(BORDER_NORMAL)
+    restore_border()
     reset_item()
 
 
@@ -466,8 +457,7 @@ def finish_phase(sound, next_label):
     play(sound, 1)
     # let the glow linger, then restore without blocking the next phase:
     subprocess.Popen(
-        ["/bin/bash", "-c",
-         f"sleep {GLOW_HOLD_SECONDS}; borders active_color='{BORDER_NORMAL}'"],
+        ["/bin/bash", "-c", f'sleep {GLOW_HOLD_SECONDS}; /bin/bash "$1"', "_", SYNC_BORDER_SCRIPT],
         start_new_session=True,
     )
 

@@ -29,7 +29,6 @@ return {
               rrggbbaa = true,
             },
             css = true,
-            -- tailwind completions setup in nvim cmp
             tailwind = {
               enable = true,
               lsp = true,

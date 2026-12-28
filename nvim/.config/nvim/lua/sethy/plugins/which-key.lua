@@ -24,7 +24,7 @@ return {
     })
 
     local toggle = require("snacks").toggle
-    -- Same UI group LazyVim puts on Space u. No background toggle: this setup stays dark.
+    -- Same UI group LazyVim puts on Space u. Dark/light mode is managed globally by theme-switch.
     toggle.option("spell", { name = "Spelling" }):map("<leader>us")
     toggle.option("wrap", { name = "Wrap" }):map("<leader>uw")
     toggle.option("relativenumber", { name = "Relative Number" }):map("<leader>uL")

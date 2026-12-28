@@ -16,14 +16,17 @@ toggle_mic_mute() {
   if [ "$NEW_INPUT_VOLUME" -eq 0 ]; then
     sketchybar --set mic icon= icon.drawing=on icon.color=$RED label.color=$RED
   else
-    sketchybar --set mic icon= icon.drawing=on icon.color=$WHITE label.color=$WHITE
+    sketchybar --set mic icon= icon.drawing=on icon.color=$BLUE label.color=$WHITE
   fi
 
   rm -f "${HOME}/.cache/sketchybar/apple-popup.on"
   sketchybar --set volume_icon popup.drawing=off \
              --set mic popup.drawing=off \
              --set apple.logo popup.drawing=off \
-             --set timer popup.drawing=off
+             --set timer popup.drawing=off \
+             --set cpu.graph popup.drawing=off \
+             --set ram.graph popup.drawing=off \
+             --set gpu.graph popup.drawing=off
 }
 
 toggle_mics_dropdown() {
@@ -32,7 +35,10 @@ toggle_mics_dropdown() {
   rm -f "${HOME}/.cache/sketchybar/apple-popup.on"
   sketchybar --set volume_icon popup.drawing=off \
              --set apple.logo popup.drawing=off \
-             --set timer popup.drawing=off
+             --set timer popup.drawing=off \
+             --set cpu.graph popup.drawing=off \
+             --set ram.graph popup.drawing=off \
+             --set gpu.graph popup.drawing=off
 
   args=(--remove '/mic.device\.*/' --set mic popup.drawing=toggle)
 

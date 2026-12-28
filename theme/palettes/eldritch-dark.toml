@@ -1,5 +1,5 @@
 # The Eldritch Dark palette. Single source of truth for every tool's colors.
-# Edit this file, then run:  just theme eldritch-dark
+# Edit this file, then run:  just theme
 # The generated files carry a "GENERATED" header — don't edit them by hand.
 
 [meta]
