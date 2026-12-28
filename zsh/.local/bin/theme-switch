@@ -201,12 +201,7 @@ case "$cmd" in
     acquire_lock
     mode="$(read_mode)"
     if [[ "$mode" == "auto" ]]; then
-      hint="${2:-}"
-      if [[ "$hint" == "dark" || "$hint" == "light" ]]; then
-        apply_variant "$hint"
-      else
-        apply_variant "$(system_variant)"
-      fi
+      apply_variant "$(system_variant)"
     else
       apply_variant "$mode"
     fi
