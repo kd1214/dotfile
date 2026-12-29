@@ -1,15 +1,22 @@
 /* Zero-polling macOS appearance watcher (~1.5 MB RSS, 0.0% idle CPU).
- * Sleeps on CoreFoundation's distributed notification run loop and invokes
- * ~/.local/bin/theme-switch sync whenever AppleInterfaceThemeChangedNotification
- * or com.apple.screenIsUnlocked fires.
  *
- * Always delegates appearance detection to the fresh theme-switch child process
- * (never caches CFPreferences in-process) and runs a short follow-up sync to
- * absorb any cfprefsd flush lag during macOS Auto sunrise/sunset transitions.
+ * Watches macOS dark/light transitions via TWO independent kernel/OS channels:
+ *   1. CoreFoundation Distributed Notifications:
+ *        - ApplePrivateInterfaceThemeChangedNotification (System Settings & Auto)
+ *        - AppleInterfaceThemeChangedNotification (AppleScript / legacy)
+ *        - com.apple.screenIsUnlocked (wake/unlock after missed transitions)
+ *   2. Kernel kqueue/vnode watch (DISPATCH_SOURCE_TYPE_VNODE) on
+ *      ~/Library/Preferences/.GlobalPreferences.plist — guaranteed backstop
+ *      whenever cfprefsd commits an AppleInterfaceStyle update to disk, even
+ *      if distnoted skips or throttles a notification.
+ *
+ * Always delegates detection/apply to a fresh ~/.local/bin/theme-switch sync
+ * child process so no preference state is ever cached in-process.
  */
 #include <CoreFoundation/CoreFoundation.h>
 #include <dispatch/dispatch.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <signal.h>
 #include <spawn.h>
@@ -21,38 +28,88 @@
 
 extern char **environ;
 
-static char switch_bin[PATH_MAX];
-static uint64_t event_gen = 0;
+static char g_switch_bin[PATH_MAX];
+static char g_plist_path[PATH_MAX];
+static uint64_t g_event_gen = 0;
+static dispatch_source_t g_vnode_src = NULL;
 
 static void run_sync(void) {
-  char *argv[] = { switch_bin, "sync", NULL };
+  char *argv[] = { g_switch_bin, "sync", NULL };
   pid_t pid = 0;
-  if (posix_spawn(&pid, switch_bin, NULL, NULL, argv, environ) == 0 && pid > 0) {
+  if (posix_spawn(&pid, g_switch_bin, NULL, NULL, argv, environ) == 0 && pid > 0) {
     int status = 0;
     while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
   }
 }
 
 static void schedule_sync(void) {
-  uint64_t gen = ++event_gen;
-  /* First sync after 150ms (lets cfprefsd commit the new AppleInterfaceStyle). */
+  uint64_t gen = ++g_event_gen;
+  /* First sync after 150ms; follow-up at 1000ms absorbs any cfprefsd lag. */
   dispatch_after(
       dispatch_time(DISPATCH_TIME_NOW, 150 * NSEC_PER_MSEC),
       dispatch_get_main_queue(),
       ^{
-        if (gen == event_gen) {
+        if (gen == g_event_gen) {
           run_sync();
         }
       });
-  /* Follow-up sync at 800ms (idempotent no-op if already aligned; catches slow flushes). */
   dispatch_after(
-      dispatch_time(DISPATCH_TIME_NOW, 800 * NSEC_PER_MSEC),
+      dispatch_time(DISPATCH_TIME_NOW, 1000 * NSEC_PER_MSEC),
       dispatch_get_main_queue(),
       ^{
-        if (gen == event_gen) {
+        if (gen == g_event_gen) {
           run_sync();
         }
       });
+}
+
+static void watch_global_plist(void);
+
+static void schedule_rewatch(void) {
+  dispatch_after(
+      dispatch_time(DISPATCH_TIME_NOW, 200 * NSEC_PER_MSEC),
+      dispatch_get_main_queue(),
+      ^{
+        watch_global_plist();
+      });
+}
+
+static void watch_global_plist(void) {
+  if (g_vnode_src) {
+    dispatch_source_cancel(g_vnode_src);
+    g_vnode_src = NULL;
+  }
+
+  int fd = open(g_plist_path, O_EVTONLY);
+  if (fd < 0) {
+    schedule_rewatch();
+    return;
+  }
+
+  dispatch_source_t src = dispatch_source_create(
+      DISPATCH_SOURCE_TYPE_VNODE,
+      (uintptr_t)fd,
+      DISPATCH_VNODE_DELETE | DISPATCH_VNODE_WRITE | DISPATCH_VNODE_RENAME | DISPATCH_VNODE_REVOKE,
+      dispatch_get_main_queue());
+  if (!src) {
+    close(fd);
+    schedule_rewatch();
+    return;
+  }
+
+  g_vnode_src = src;
+  dispatch_source_set_event_handler(src, ^{
+    unsigned long flags = dispatch_source_get_data(src);
+    schedule_sync();
+    if (flags & (DISPATCH_VNODE_DELETE | DISPATCH_VNODE_RENAME | DISPATCH_VNODE_REVOKE)) {
+      /* cfprefsd atomically replaces the plist via rename(); re-attach to the new inode. */
+      watch_global_plist();
+    }
+  });
+  dispatch_source_set_cancel_handler(src, ^{
+    close(fd);
+  });
+  dispatch_resume(src);
 }
 
 static void on_notification(
@@ -86,9 +143,18 @@ int main(void) {
     fprintf(stderr, "appearance-watch: HOME is not set\n");
     return 1;
   }
-  int n = snprintf(switch_bin, sizeof(switch_bin), "%s/.local/bin/theme-switch", home);
-  if (n <= 0 || (size_t)n >= sizeof(switch_bin)) {
-    fprintf(stderr, "appearance-watch: path too long\n");
+  int n = snprintf(g_switch_bin, sizeof(g_switch_bin), "%s/.local/bin/theme-switch", home);
+  if (n <= 0 || (size_t)n >= sizeof(g_switch_bin)) {
+    fprintf(stderr, "appearance-watch: switch path too long\n");
+    return 1;
+  }
+  n = snprintf(
+      g_plist_path,
+      sizeof(g_plist_path),
+      "%s/Library/Preferences/.GlobalPreferences.plist",
+      home);
+  if (n <= 0 || (size_t)n >= sizeof(g_plist_path)) {
+    fprintf(stderr, "appearance-watch: plist path too long\n");
     return 1;
   }
 
@@ -98,7 +164,18 @@ int main(void) {
   /* Align state once at startup. */
   run_sync();
 
+  /* Channel 1: kernel vnode watch on .GlobalPreferences.plist. */
+  watch_global_plist();
+
+  /* Channel 2: distributed notifications (instant when delivered). */
   CFNotificationCenterRef center = CFNotificationCenterGetDistributedCenter();
+  CFNotificationCenterAddObserver(
+      center,
+      NULL,
+      on_notification,
+      CFSTR("ApplePrivateInterfaceThemeChangedNotification"),
+      NULL,
+      CFNotificationSuspensionBehaviorDeliverImmediately);
   CFNotificationCenterAddObserver(
       center,
       NULL,
@@ -116,6 +193,10 @@ int main(void) {
 
   CFRunLoopRun();
 
+  if (g_vnode_src) {
+    dispatch_source_cancel(g_vnode_src);
+    g_vnode_src = NULL;
+  }
   dispatch_source_cancel(sigterm_src);
   dispatch_source_cancel(sigint_src);
   return 0;

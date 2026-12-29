@@ -27,7 +27,7 @@ cat > "$PLIST" <<EOF
   <key>KeepAlive</key>
   <true/>
   <key>ProcessType</key>
-  <string>Background</string>
+  <string>Interactive</string>
 </dict>
 </plist>
 EOF
