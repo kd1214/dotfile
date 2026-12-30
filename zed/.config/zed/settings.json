@@ -102,9 +102,9 @@
     "default_width": 400.0,
   },
   "theme": {
-    "mode": "system",
+    "mode": "dark",
     "dark": "Eldritch Dark",
-    "light": "Eldritch Light",
+    "light": "Eldritch Dark",
   },
   // 有键盘焦点的编辑区或终端画一圈边，其余窗格变淡。颜色是主题的 border.selected。
   "active_pane_modifiers": {

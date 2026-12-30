@@ -28,8 +28,8 @@
   d = diff
   ds = diff --staged
 [include]
-  # Active dark/light delta theme (symlink managed by theme-switch, zero git diff)
-  path = ~/.local/state/theme/delta.gitconfig
+  # Eldritch Dark delta theme
+  path = ~/.config/delta/theme-dark.gitconfig
 [include]
   # Machine-local overrides (name, email, signing key, etc.)
   path = ~/.gitconfig.local

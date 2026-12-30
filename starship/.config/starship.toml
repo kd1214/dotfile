@@ -1,5 +1,4 @@
-# GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py
-# Prompt shape from the palette. Colors are the active theme.
+# Eldritch Dark Starship prompt (standard ~/.config/starship.toml).
 format = """
 $hostname\
 $time\
