@@ -109,7 +109,17 @@ return {
         },
       })
       -- setup() alone is not enough: mini.notify only takes effect once it becomes vim.notify.
-      vim.notify = require("mini.notify").make_notify()
+      -- Normalize string levels (e.g. snacks.nvim passes "error") to vim.log.levels numbers.
+      local mini_notify = require("mini.notify").make_notify()
+      vim.notify = function(msg, level, opts)
+        if type(level) == "string" then
+          level = vim.log.levels[level:upper()]
+        end
+        if level ~= nil and (type(level) ~= "number" or level < 0 or level > vim.log.levels.OFF) then
+          level = nil
+        end
+        return mini_notify(msg, level, opts)
+      end
     end,
   },
 }
