@@ -333,8 +333,8 @@ return {
         doc = {
           float = false, -- show image on cursor hover
           inline = true, -- show image inline
-          max_width = 50,
-          max_height = 30,
+          max_width = 100,
+          max_height = 40,
           wo = {
             wrap = false,
           },
