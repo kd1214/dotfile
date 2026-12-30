@@ -24,13 +24,7 @@ fi
 echo "Installing packages..."
 brew bundle --file="$DOTFILES_DIR/Brewfile"
 
-# Build sketchybar helper BEFORE stowing with --no-folding so the binary is linked into $HOME.
-# sketchybarrc skips the CPU/GPU/RAM items when this binary is missing.
-echo "Building sketchybar helper..."
-make -C "$DOTFILES_DIR/sketchybar/.config/sketchybar/helper"
-
 echo "Stowing packages..."
-# Delegate to justfile (single source of truth for package list, pre-created dirs, and ignore rules).
 just stow
 
 if command -v sheldon &>/dev/null; then
@@ -38,17 +32,20 @@ if command -v sheldon &>/dev/null; then
   sheldon lock --update
 fi
 
-# Zero-polling macOS appearance watcher (Auto dark/light mode).
-echo "Installing appearance watcher..."
-bash "$DOTFILES_DIR/theme/install-watcher.sh"
-
 # lazygit on macOS reads ~/Library/Application Support/lazygit/config.yml,
-# not the XDG path. Symlink it so lazygit, snacks.lazygit, and delta all
-# see the same config (including diffRenderers) wherever they look.
+# not the XDG path. Symlink it so lazygit, snacks.lazygit, and delta share one config.
 echo "Linking lazygit into Application Support..."
 mkdir -p "$HOME/Library/Application Support/lazygit"
 ln -sf "$HOME/.config/lazygit/config.yml" \
     "$HOME/Library/Application Support/lazygit/config.yml"
+
+# Link static Eldritch Dark theme for Antigravity CLI.
+if [[ -f "$HOME/.local/share/agy-themes/eldritch-dark.json" ]]; then
+  echo "Linking Eldritch Dark theme for Antigravity CLI..."
+  mkdir -p "$HOME/.gemini/antigravity-cli/themes"
+  ln -sf "$HOME/.local/share/agy-themes/eldritch-dark.json" \
+      "$HOME/.gemini/antigravity-cli/themes/eldritch.json"
+fi
 
 # delta's Eldritch Dark syntax theme lives in ~/.config/bat/themes/, which is
 # only visible after `bat cache --build` regenerates bat's theme cache.

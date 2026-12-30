@@ -5,7 +5,4 @@
 ^/\.editorconfig
 ^/\.stow-local-ignore
 ^/README.*
-^/KEYMAP\.md
 ^/LICENSE.*
-^/preview\.jpg
-^/theme/

@@ -2,23 +2,8 @@
 __pycache__/
 
 karabiner/.config/karabiner/automatic_backups/
-sketchybar/.config/sketchybar/helper/helper
-
+rex/.config/rex/ssh_config
 
 .DS_Store
-
-cliamp/.config/cliamp/*_credentials.json
-cliamp/.config/cliamp/cliamp.log
-cliamp/.config/cliamp/cliamp.sock.pid
-cliamp/.config/cliamp/history.toml
-cliamp/.config/cliamp/favorites.toml
-cliamp/.config/cliamp/favorites.toml.lock
-cliamp/.config/cliamp/*.lock
-cliamp/.config/cliamp/bookmarks_migrated
-cliamp/.config/cliamp/resume.json
 .playwright
 .playwright-cli
-cliamp/.config/cliamp/radio_favorites.toml.lock
-cliamp/.config/cliamp/radio_favorites.toml
-rex/.config/rex/ssh_config
-mactop/.mactop/mactop.log

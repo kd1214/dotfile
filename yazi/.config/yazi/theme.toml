@@ -1,4 +1,0 @@
-# GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py
-[flavor]
-dark = "eldritch-dark"
-light = "eldritch-light"

@@ -1,5 +1,5 @@
-# dotfile dependency bundle.
-# Run: brew bundle --file=~/dotfile/Brewfile
+# dotfiles dependency bundle.
+# Run: just brew
 
 # Taps for formulae/casks not in homebrew-core
 tap "FelixKratz/formulae"
@@ -21,43 +21,30 @@ brew "bat"
 brew "zoxide"
 brew "atuin"
 brew "direnv"
-brew "fastfetch"
-brew "mactop"
 
 # Editor / agents
 brew "neovim"
 brew "tree-sitter-cli" # nvim-treesitter (main) builds every parser with `tree-sitter build`
 brew "opencode"
-brew "tldr"
-tap "bjarneo/cliamp"
-brew "bjarneo/cliamp/cliamp"
-
-# File manager
-brew "yazi"
 
 # Helpers
 brew "jq"
-brew "switchaudio-osx"
+brew "switchaudio-osx" # SketchyBar audio device switchers
 brew "just"
 brew "git-delta"
-brew "dust"
-brew "cargo-binstall"
-brew "imagemagick" # Neovim's snacks.image converts non-PNG pictures with magick
-brew "ghostscript" # snacks.image renders PDF files with gs
-brew "tectonic" # snacks.image renders LaTeX math expressions
-brew "mermaid-cli" # snacks.image renders Mermaid diagrams with mmdc
+brew "imagemagick" # Neovim snacks.image converts non-PNG pictures
+brew "ghostscript" # snacks.image renders PDF files
+brew "tectonic" # snacks.image renders LaTeX math
+brew "mermaid-cli" # snacks.image renders Mermaid diagrams
 
 # Desktop (macOS)
 brew "sketchybar"
-brew "borders" # JankyBorders: window focus borders (FelixKratz/formulae)
 cask "nikitabobko/tap/aerospace"
 
 # GUI apps
 # Rex has no cask: download it from https://superlogical.com/rex/download
-cask "alt-tab"
-cask "localsend"
 cask "squirrel-app"
-cask "font-symbols-only-nerd-font" # icon glyphs for eza, yazi, starship
+cask "font-symbols-only-nerd-font" # icon glyphs for eza, starship
 # zed and karabiner-elements are installed outside Homebrew on this machine; kept for fresh installs
 cask "karabiner-elements" unless File.exist?("/Applications/Karabiner-Elements.app")
 cask "zed" unless File.exist?("/Applications/Zed.app")
