@@ -1,44 +1,33 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$CONFIG_DIR/colors.sh"
+
+shell_quote() {
+  printf "'%s'" "${1//\'/\'\\\'\'}"
+}
 
 toggle_mic_mute() {
   NEW_INPUT_VOLUME="$(osascript \
     -e 'set cur to input volume of (get volume settings)' \
+    -e 'if cur is missing value then return ""' \
     -e 'if cur > 0 then' \
     -e 'set volume input volume 0' \
     -e 'return 0' \
     -e 'else' \
     -e 'set volume input volume 100' \
     -e 'return 100' \
-    -e 'end if')"
+    -e 'end if' 2>/dev/null || true)"
 
-  if [ "$NEW_INPUT_VOLUME" -eq 0 ]; then
-    sketchybar --set mic icon= icon.drawing=on icon.color=$RED label.color=$RED
-  else
-    sketchybar --set mic icon= icon.drawing=on icon.color=$BLUE label.color=$WHITE
+  if [[ "$NEW_INPUT_VOLUME" =~ ^[0-9]+$ ]]; then
+    "$SCRIPT_DIR/mic.sh"
   fi
 
-  rm -f "${HOME}/.cache/sketchybar/apple-popup.on"
-  sketchybar --set volume_icon popup.drawing=off \
-             --set mic popup.drawing=off \
-             --set apple.logo popup.drawing=off \
-             --set timer popup.drawing=off \
-             --set cpu.graph popup.drawing=off \
-             --set ram.graph popup.drawing=off \
-             --set gpu.graph popup.drawing=off
+  "$SCRIPT_DIR/close_popups.sh"
 }
 
 toggle_mics_dropdown() {
-  source "$CONFIG_DIR/colors.sh"
-
-  rm -f "${HOME}/.cache/sketchybar/apple-popup.on"
-  sketchybar --set volume_icon popup.drawing=off \
-             --set apple.logo popup.drawing=off \
-             --set timer popup.drawing=off \
-             --set cpu.graph popup.drawing=off \
-             --set ram.graph popup.drawing=off \
-             --set gpu.graph popup.drawing=off
+  "$SCRIPT_DIR/close_popups.sh" mic
 
   args=(--remove '/mic.device\.*/' --set mic popup.drawing=toggle)
 
@@ -46,10 +35,12 @@ toggle_mics_dropdown() {
     COUNTER=0
     CURRENT="$(SwitchAudioSource -t input -c)"
     while IFS= read -r device; do
+      [ -n "$device" ] || continue
       COLOR=$GREY
       if [ "$device" = "$CURRENT" ]; then
         COLOR=$WHITE
       fi
+      QUOTED_DEVICE="$(shell_quote "$device")"
       args+=(--add item mic.device.$COUNTER popup.mic \
              --set mic.device.$COUNTER width=260 \
                                       icon.drawing=off \
@@ -60,7 +51,7 @@ toggle_mics_dropdown() {
                                       label.padding_right=0 \
                                       label.color="$COLOR" \
                                       background.drawing=off \
-                   click_script="SwitchAudioSource -t input -s \"$device\" && sketchybar --set /mic.device\\.*/ label.color=$GREY --set \$NAME label.color=$WHITE --set mic popup.drawing=off")
+                   click_script="SwitchAudioSource -t input -s ${QUOTED_DEVICE} && sketchybar --set /mic.device\\.*/ label.color=$GREY --set \"\$NAME\" label.color=$WHITE --set mic popup.drawing=off")
       COUNTER=$((COUNTER + 1))
     done <<< "$(SwitchAudioSource -a -t input)"
   fi

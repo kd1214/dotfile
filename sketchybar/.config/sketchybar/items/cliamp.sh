@@ -46,7 +46,6 @@ sketchybar --add item cliamp.next q \
                  label.y_offset=4 \
                  scroll_texts=off \
                  drawing=off \
-                 script="$PLUGIN_DIR/cliamp.sh" \
            --add item cliamp.lyric e \
            --set cliamp.lyric \
                  icon.drawing=off \

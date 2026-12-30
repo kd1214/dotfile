@@ -66,13 +66,18 @@ default=(
 sketchybar --default "${default[@]}"
 sketchybar --add event aerospace_workspace_change
 
+# Clear stale UI toggle state on bar reload.
+rm -f "${HOME}/.cache/sketchybar/zen.on" "${HOME}/.cache/sketchybar/apple-popup.on"
+
 # The helper registers its Mach port only after GPU init, so it has to be up
 # before the graph items subscribe. It is compiled ahead of time.
+HELPER_OK=0
 if [ -x "$CONFIG_DIR/helper/helper" ]; then
-  pkill -f "$CONFIG_DIR/helper/helper" >/dev/null 2>&1 || true
+  pkill -f "^$CONFIG_DIR/helper/helper $HELPER$" >/dev/null 2>&1 || true
   sleep 0.2
   "$CONFIG_DIR/helper/helper" "$HELPER" >/dev/null 2>&1 &
   sleep 0.8
+  HELPER_OK=1
 fi
 
 ##### Left #####
@@ -88,9 +93,11 @@ source "$ITEM_DIR/cliamp.sh"
 source "$ITEM_DIR/calendar.sh"
 source "$ITEM_DIR/dnd.sh"
 source "$ITEM_DIR/media_block.sh"
-source "$ITEM_DIR/cpu.sh"
-source "$ITEM_DIR/ram.sh"
-source "$ITEM_DIR/gpu.sh"
+if [ "$HELPER_OK" = "1" ]; then
+  source "$ITEM_DIR/cpu.sh"
+  source "$ITEM_DIR/ram.sh"
+  source "$ITEM_DIR/gpu.sh"
+fi
 source "$ITEM_DIR/disk.sh"
 
 sketchybar --add item toggler left \

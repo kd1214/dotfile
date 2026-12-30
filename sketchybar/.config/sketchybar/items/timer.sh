@@ -4,7 +4,7 @@ timer=(
   icon=""
   icon.color="$PURPLE"
   popup.height=28
-  click_script="sketchybar --set timer popup.drawing=toggle"
+  click_script="$PLUGIN_DIR/close_popups.sh timer && sketchybar --set timer popup.drawing=toggle"
 )
 
 stopwatch=(

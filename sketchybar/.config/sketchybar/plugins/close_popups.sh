@@ -1,10 +1,13 @@
 #!/bin/bash
 
-rm -f "${HOME}/.cache/sketchybar/apple-popup.on"
-sketchybar --set volume_icon popup.drawing=off \
-           --set mic popup.drawing=off \
-           --set apple.logo popup.drawing=off \
-           --set timer popup.drawing=off \
-           --set cpu.graph popup.drawing=off \
-           --set ram.graph popup.drawing=off \
-           --set gpu.graph popup.drawing=off
+# Close all bar popups except an optional item name passed as $1.
+EXCEPT="${1:-}"
+POPUP_ITEMS=(volume_icon mic apple.logo timer cpu.graph ram.graph gpu.graph)
+
+args=()
+for item in "${POPUP_ITEMS[@]}"; do
+  [ "$item" = "$EXCEPT" ] && continue
+  args+=(--set "$item" popup.drawing=off)
+done
+
+sketchybar "${args[@]}"

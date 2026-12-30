@@ -81,14 +81,20 @@ if [ "$(cat "$CACHE_KEY" 2>/dev/null)" != "$TRACK_ID" ]; then
   printf '%s' "$TRACK_ID" >"$CACHE_KEY"
   printf '[]' >"$CACHE_LYRICS"
   nohup /bin/bash -c '
-    tmp="$1.$$"
+    set -o pipefail
+    lyrics_file="$1"
+    key_file="$2"
+    expected_track="$3"
+    tmp="${lyrics_file}.$$"
     if /opt/homebrew/bin/cliamp remote call lyrics --wait --params "{}" 2>/dev/null \
-      | /opt/homebrew/bin/jq -c ".job.result.lyrics // []" >"$tmp"; then
-      mv "$tmp" "$1"
+      | /opt/homebrew/bin/jq -c ".job.result.lyrics // []" >"$tmp" \
+      && [ -s "$tmp" ] \
+      && [ "$(cat "$key_file" 2>/dev/null)" = "$expected_track" ]; then
+      mv "$tmp" "$lyrics_file"
     else
       rm -f "$tmp"
     fi
-  ' _ "$CACHE_LYRICS" >/dev/null 2>&1 &
+  ' _ "$CACHE_LYRICS" "$CACHE_KEY" "$TRACK_ID" >/dev/null 2>&1 &
 fi
 
 LYRIC=$(jq -r --argjson pos "${POS:-0}" '

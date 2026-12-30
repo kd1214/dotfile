@@ -1,5 +1,11 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+shell_quote() {
+  printf "'%s'" "${1//\'/\'\\\'\'}"
+}
+
 toggle_mute() {
   MUTED="$(osascript -e 'output muted of (get volume settings)')"
 
@@ -9,26 +15,13 @@ toggle_mute() {
     osascript -e 'set volume output muted true'
   fi
 
-  rm -f "${HOME}/.cache/sketchybar/apple-popup.on"
-  sketchybar --set volume_icon popup.drawing=off \
-             --set mic popup.drawing=off \
-             --set apple.logo popup.drawing=off \
-             --set timer popup.drawing=off \
-             --set cpu.graph popup.drawing=off \
-             --set ram.graph popup.drawing=off \
-             --set gpu.graph popup.drawing=off
+  "$SCRIPT_DIR/close_popups.sh"
 }
 
 toggle_dropdown() {
   source "$CONFIG_DIR/colors.sh"
 
-  rm -f "${HOME}/.cache/sketchybar/apple-popup.on"
-  sketchybar --set mic popup.drawing=off \
-             --set apple.logo popup.drawing=off \
-             --set timer popup.drawing=off \
-             --set cpu.graph popup.drawing=off \
-             --set ram.graph popup.drawing=off \
-             --set gpu.graph popup.drawing=off
+  "$SCRIPT_DIR/close_popups.sh" volume_icon
 
   args=(--remove '/volume.device\.*/' --set volume_icon popup.drawing=toggle)
 
@@ -36,10 +29,12 @@ toggle_dropdown() {
     COUNTER=0
     CURRENT="$(SwitchAudioSource -t output -c)"
     while IFS= read -r device; do
+      [ -n "$device" ] || continue
       COLOR=$GREY
       if [ "$device" = "$CURRENT" ]; then
         COLOR=$WHITE
       fi
+      QUOTED_DEVICE="$(shell_quote "$device")"
       args+=(--add item volume.device.$COUNTER popup.volume_icon \
              --set volume.device.$COUNTER width=200 \
                                           icon.drawing=off \
@@ -48,9 +43,9 @@ toggle_dropdown() {
                                           label.align=left \
                                           label.padding_left=10 \
                                           label.padding_right=0 \
-                                           label.color="$COLOR" \
+                                          label.color="$COLOR" \
                                           background.drawing=off \
-                   click_script="SwitchAudioSource -s \"$device\" && sketchybar --set /volume.device\\.*/ label.color=$GREY --set \$NAME label.color=$WHITE --set volume_icon popup.drawing=off")
+                   click_script="SwitchAudioSource -s ${QUOTED_DEVICE} && sketchybar --set /volume.device\\.*/ label.color=$GREY --set \"\$NAME\" label.color=$WHITE --set volume_icon popup.drawing=off")
       COUNTER=$((COUNTER + 1))
     done <<< "$(SwitchAudioSource -a -t output)"
   fi

@@ -9,10 +9,10 @@ if [ ! -f "$DND_FILE" ]; then
   exit 0
 fi
 
-DND_ENABLED=$(plutil -convert json -o - "$DND_FILE" 2>/dev/null | jq -r '.data[0].storeAssertionRecords // empty' 2>/dev/null || true)
+DND_COUNT=$(plutil -convert json -o - "$DND_FILE" 2>/dev/null | jq -r '(.data[0].storeAssertionRecords // []) | length' 2>/dev/null || echo 0)
 
-if [ -z "$DND_ENABLED" ] || [ "$DND_ENABLED" = "null" ]; then
-  sketchybar --set dnd drawing=off icon.drawing=off label=""
-else
+if [ "${DND_COUNT:-0}" -gt 0 ] 2>/dev/null; then
   sketchybar --set dnd drawing=on icon="$DND" icon.drawing=on icon.color="$ORANGE" label="DND" label.color="$ORANGE"
+else
+  sketchybar --set dnd drawing=off icon.drawing=off label=""
 fi

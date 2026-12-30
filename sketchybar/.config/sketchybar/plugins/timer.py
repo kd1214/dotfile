@@ -13,6 +13,7 @@
 
 import os
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -24,15 +25,16 @@ DEFAULT_COLORS = {
     "MAGENTA": "0xfffca6ff",
     "GREEN": "0xff37f499",
 }
+_STATE_FILE = os.path.expanduser("~/.local/state/theme/current")
+_COLORS_MTIME = None
 
 
 def load_palette_colors():
     """Read PURPLE/MAGENTA/GREEN from the active SketchyBar colors-{dark,light}.sh."""
     colors = dict(DEFAULT_COLORS)
-    state_file = os.path.expanduser("~/.local/state/theme/current")
     mode = "dark"
     try:
-        with open(state_file, "r", encoding="utf-8") as f:
+        with open(_STATE_FILE, "r", encoding="utf-8") as f:
             if f.read().strip() == "light":
                 mode = "light"
     except OSError:
@@ -50,21 +52,45 @@ def load_palette_colors():
     return colors
 
 
-_COLORS = load_palette_colors()
-PURPLE = _COLORS["PURPLE"]
-MAGENTA = _COLORS["MAGENTA"]
-GREEN = _COLORS["GREEN"]
+def refresh_palette_colors():
+    global _COLORS, _COLORS_MTIME, PURPLE, MAGENTA, GREEN, BORDER_GLOW
+    try:
+        mtime = os.path.getmtime(_STATE_FILE)
+    except OSError:
+        mtime = None
+    if mtime == _COLORS_MTIME and _COLORS:
+        return
+    _COLORS = load_palette_colors()
+    _COLORS_MTIME = mtime
+    PURPLE = _COLORS["PURPLE"]
+    MAGENTA = _COLORS["MAGENTA"]
+    GREEN = _COLORS["GREEN"]
+    BORDER_GLOW = f"glow({MAGENTA})"
+
+
+def resolve_color(color):
+    refresh_palette_colors()
+    if color in _COLORS:
+        return _COLORS[color]
+    return color
+
+
+_COLORS = {}
+PURPLE = DEFAULT_COLORS["PURPLE"]
+MAGENTA = DEFAULT_COLORS["MAGENTA"]
+GREEN = DEFAULT_COLORS["GREEN"]
+BORDER_GLOW = f"glow({MAGENTA})"
+refresh_palette_colors()
 
 DEFAULT_ICON = "\uf2f2"  # Nerd Font stopwatch, matches items/timer.sh
 
 # JankyBorders integration:
 SYNC_BORDER_SCRIPT = os.path.expanduser("~/.config/borders/sync-border.sh")
-BORDER_GLOW = f"glow({MAGENTA})"
 URGENT_COLOR_SECONDS = 60  # label turns magenta this close to the end
 URGENT_BORDER_SECONDS = 10  # border glows and the icon blinks this close
 GLOW_HOLD_SECONDS = 4  # the glow lingers this long after time is up
 
-# Workflows: each phase is label / seconds / icon / label color / done sound.
+# Workflows: each phase is label / seconds / icon / palette color key / done sound.
 TOMATO = "\U0001F345"
 COFFEE = "\u2615"
 LAPTOP = "\U0001F4BB"
@@ -72,16 +98,16 @@ STANDING = "\U0001F9CD"
 
 WORKFLOWS = {
     "pomodoro": [
-        {"label": "Focus", "secs": 1500, "icon": TOMATO, "color": PURPLE, "sound": "Glass"},
-        {"label": "Break", "secs": 300, "icon": COFFEE, "color": GREEN, "sound": "Tink"},
+        {"label": "Focus", "secs": 1500, "icon": TOMATO, "color": "PURPLE", "sound": "Glass"},
+        {"label": "Break", "secs": 300, "icon": COFFEE, "color": "GREEN", "sound": "Tink"},
     ],
     "deep": [
-        {"label": "Focus", "secs": 3120, "icon": TOMATO, "color": PURPLE, "sound": "Glass"},
-        {"label": "Break", "secs": 1020, "icon": COFFEE, "color": GREEN, "sound": "Tink"},
+        {"label": "Focus", "secs": 3120, "icon": TOMATO, "color": "PURPLE", "sound": "Glass"},
+        {"label": "Break", "secs": 1020, "icon": COFFEE, "color": "GREEN", "sound": "Tink"},
     ],
     "sitstand": [
-        {"label": "Sit", "secs": 1800, "icon": LAPTOP, "color": PURPLE, "sound": "Glass"},
-        {"label": "Stand", "secs": 600, "icon": STANDING, "color": GREEN, "sound": "Tink"},
+        {"label": "Sit", "secs": 1800, "icon": LAPTOP, "color": "PURPLE", "sound": "Glass"},
+        {"label": "Stand", "secs": 600, "icon": STANDING, "color": "GREEN", "sound": "Tink"},
     ],
 }
 
@@ -111,6 +137,10 @@ def main(argv):
         except ValueError:
             print_usage()
             sys.exit(1)
+        if seconds <= 0:
+            print("Duration must be > 0 seconds", file=sys.stderr)
+            print_usage()
+            sys.exit(1)
     elif command == "sequence" and len(argv) == 3:
         try:
             phases = parse_sequence(argv[2])
@@ -129,7 +159,7 @@ def main(argv):
         sys.exit(1)
 
     stop_running(clear_label=False)
-    set_timer_item(label="", icon=DEFAULT_ICON, icon_color=PURPLE)
+    set_timer_item(label="", icon=DEFAULT_ICON, icon_color="PURPLE", icon_drawing=True)
     write_pid()
     setup_signal_handlers()
 
@@ -189,7 +219,7 @@ def parse_sequence(sequence):
                 "label": label.strip(),
                 "secs": duration,
                 "icon": None,
-                "color": PURPLE,
+                "color": "PURPLE",
                 "sound": "Blow",
             }
         )
@@ -283,6 +313,7 @@ def stop_running(clear_label):
     # would keep overwriting the bar label.
     me = os.getpid()
     protected = _ancestor_pids() | {me}
+    script_real = os.path.realpath(__file__)
     victims = []
     result = subprocess.run(
         ["ps", "-axo", "pid=,command="],
@@ -291,13 +322,26 @@ def stop_running(clear_label):
         text=True,
     )
     for line in result.stdout.splitlines():
-        if "timer.py" not in line or "python" not in line:
+        parts = line.strip().split(None, 1)
+        if len(parts) < 2:
             continue
         try:
-            pid = int(line.strip().split(None, 1)[0])
-        except (IndexError, ValueError):
+            pid = int(parts[0])
+        except ValueError:
             continue
-        if pid not in protected:
+        if pid in protected:
+            continue
+        try:
+            tokens = shlex.split(parts[1])
+        except ValueError:
+            tokens = parts[1].split()
+        if len(tokens) < 2 or "python" not in os.path.basename(tokens[0]).lower():
+            continue
+        # Match only direct `python ... <path/to/timer.py> ...`, never `-m py_compile` etc.
+        script_arg = next((t for t in tokens[1:] if not t.startswith("-")), None)
+        if not script_arg or "-m" in tokens[1 : tokens.index(script_arg)]:
+            continue
+        if os.path.realpath(script_arg) == script_real or script_arg.endswith("/sketchybar/plugins/timer.py"):
             victims.append(pid)
 
     for pid in victims:
@@ -335,13 +379,14 @@ def stop_running(clear_label):
 def stopwatch(start_time):
     while True:
         current_time = int(time.time())
-        delta = current_time - start_time
+        delta = max(0, current_time - start_time)
 
         set_timer_item(
             label="Timer: " + format_seconds(delta),
-            color=PURPLE,
+            color="PURPLE",
             icon=DEFAULT_ICON,
-            icon_color=PURPLE,
+            icon_color="PURPLE",
+            icon_drawing=True,
         )
 
         time.sleep(1)
@@ -404,24 +449,24 @@ def next_action_message(label):
     return "Time Up!"
 
 
-def count_down(start_time, end_time, label, color_normal=PURPLE, icon=None, icon_color=None):
+def count_down(start_time, end_time, label, color_normal="PURPLE", icon=None, icon_color=None):
     glowed = False
-    delta = end_time - start_time
+    delta = max(0, end_time - start_time)
 
     while delta > 1:
         current_time = int(time.time())
-        delta = end_time - current_time
+        delta = max(0, end_time - current_time)
+        if delta == 0:
+            break
 
+        refresh_palette_colors()
         # magenta when the end is close:
-        color = MAGENTA if delta <= URGENT_COLOR_SECONDS else color_normal
+        color = "MAGENTA" if delta <= URGENT_COLOR_SECONDS else color_normal
 
-        kwargs = {}
+        kwargs = {"icon_drawing": (delta % 2 == 0) if (icon and delta <= URGENT_BORDER_SECONDS) else True}
         if icon:
             kwargs["icon"] = icon
             kwargs["icon_color"] = icon_color
-            # blink the phase icon once the border starts glowing:
-            if delta <= URGENT_BORDER_SECONDS:
-                kwargs["icon_drawing"] = delta % 2 == 0
 
         if delta <= URGENT_BORDER_SECONDS and not glowed:
             set_border(BORDER_GLOW)
@@ -448,13 +493,13 @@ def set_timer_item(label=None, color=None, icon=None, icon_color=None, icon_draw
         args.append("label=" + label)
 
     if color:
-        args.append("label.color=" + color)
+        args.append("label.color=" + resolve_color(color))
 
     if icon:
         args.append("icon=" + icon)
 
     if icon_color:
-        args.append("icon.color=" + icon_color)
+        args.append("icon.color=" + resolve_color(icon_color))
 
     if icon_drawing is not None:
         args.append("icon.drawing=" + ("on" if icon_drawing else "off"))
@@ -466,7 +511,7 @@ def set_timer_item(label=None, color=None, icon=None, icon_color=None, icon_draw
 
 
 def reset_item():
-    set_timer_item(label="", color=PURPLE, icon=DEFAULT_ICON, icon_color=PURPLE)
+    set_timer_item(label="", color="PURPLE", icon=DEFAULT_ICON, icon_color="PURPLE", icon_drawing=True)
 
 
 def play(sound, repeats):
@@ -477,7 +522,7 @@ def play(sound, repeats):
 
 
 def finish_one_shot():
-    set_timer_item(label="Time Up!", color=MAGENTA)
+    set_timer_item(label="Time Up!", color="MAGENTA", icon_drawing=True)
     play("Blow", 2)
     time.sleep(GLOW_HOLD_SECONDS)
     restore_border()
@@ -485,7 +530,7 @@ def finish_one_shot():
 
 
 def finish_phase(sound, next_label):
-    set_timer_item(label=next_action_message(next_label), color=MAGENTA)
+    set_timer_item(label=next_action_message(next_label), color="MAGENTA", icon_drawing=True)
     play(sound, 1)
     # let the glow linger, then restore without blocking the next phase:
     subprocess.Popen(

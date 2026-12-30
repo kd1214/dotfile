@@ -11,7 +11,10 @@ APP="${INFO:-}"
 if [ -z "$APP" ]; then
   APP=$(aerospace list-windows --focused --format '%{app-name}' 2>/dev/null | head -1)
 fi
-[ -n "$APP" ] || exit 0
+if [ -z "$APP" ]; then
+  sketchybar --set "$NAME" label.drawing=off icon.background.drawing=off
+  exit 0
+fi
 
 COUNT=$(aerospace list-windows --all --format '%{app-name}' 2>/dev/null | awk -v app="$APP" '$0 == app { n++ } END { print n+0 }')
 COUNT="${COUNT:-0}"
