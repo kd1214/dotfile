@@ -263,11 +263,14 @@ def gen_lazygit_theme_block(p):
 
 
 def replace_in_file(path, marker, replacement):
-    """Replace a marked block in a file."""
+    """Replace an indented YAML/text block starting at marker (only deeper-indented children)."""
     with open(path) as f:
         src = f.read()
-    pattern = re.escape(marker) + r".*?(?=\n\S|\Z)"
-    new = re.sub(pattern, replacement, src, count=1, flags=re.DOTALL)
+    indent = len(marker) - len(marker.lstrip(" "))
+    pattern = re.escape(marker) + rf"(?:\n[ ]{{{indent + 1},}}[^\n]*)*"
+    new, count = re.subn(pattern, lambda _: replacement, src, count=1)
+    if count == 0:
+        raise ValueError(f"Marker {marker!r} not found in {path}")
     if new != src:
         with open(path, "w") as f:
             f.write(new)
@@ -313,6 +316,8 @@ def gen_nvim_palette(p):
         ("h6", h["6"]),
         ("cursor", c["cursor"]),
         ("heading_fg", h["fg"]),
+        ("neutral_600", p["neutral"]["600"]),
+        ("neutral_700", p["neutral"]["700"]),
     ]
     lines = [
         "-- GENERATED from theme/palettes/ — edit the palette, run: python3 theme/gen.py",
@@ -336,6 +341,8 @@ if f then
     mode = "light"
   end
 end
+package.loaded["sethy.palette_dark"] = nil
+package.loaded["sethy.palette_light"] = nil
 return require("sethy.palette_" .. mode)
 """
 
@@ -530,9 +537,9 @@ def gen_zed_theme_entry(p):
                     "editor.subheader.background": rgba(c["bg"]),
                     "editor.active_line.background": rgba(c["cursorline"], "55"),
                     "editor.highlighted_line.background": rgba(u["codeblock"]),
-                    "editor.line_number": rgba(c["selection"]),
+                    "editor.line_number": rgba(n["500"] if is_light else c["selection"]),
                     "editor.active_line_number": rgba(a["green"]),
-                    "editor.hover_line_number": rgba(c["selection"]),
+                    "editor.hover_line_number": rgba(n["400"] if is_light else c["selection"]),
                     "editor.invisible": rgba(u["scrollbar"]),
                     "editor.indent_guide": rgba(u["scrollbar"]),
                     "editor.indent_guide_active": rgba(a["cyan"]),

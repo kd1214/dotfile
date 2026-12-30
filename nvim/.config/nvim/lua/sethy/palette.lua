@@ -9,4 +9,6 @@ if f then
     mode = "light"
   end
 end
+package.loaded["sethy.palette_dark"] = nil
+package.loaded["sethy.palette_light"] = nil
 return require("sethy.palette_" .. mode)

@@ -26,4 +26,6 @@ return {
   h6 = "#f5e6d3",
   cursor = "#df3b90",
   heading_fg = "#1e2029",
+  neutral_600 = "#d5d9db",
+  neutral_700 = "#e2e6e8",
 }
