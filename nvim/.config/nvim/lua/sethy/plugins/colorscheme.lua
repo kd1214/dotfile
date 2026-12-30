@@ -11,7 +11,8 @@ return {
         package.loaded["eldritch.theme"] = nil
         local c = require("sethy.palette")
         local util = require("eldritch.util")
-        vim.o.background = c.mode == "light" and "light" or "dark"
+        local is_light = c.mode == "light"
+        vim.o.background = is_light and "light" or "dark"
         util.bg = c.bg
         util.fg = c.fg
 
@@ -50,8 +51,8 @@ return {
             bright_white = c.fg,
             menu = c.bg,
             visual = c.selection,
-            gutter_fg = c.selection,
-            nontext = c.selection,
+            gutter_fg = is_light and c.comment or c.selection,
+            nontext = is_light and c.comment or c.selection,
             white = c.fg,
             black = c.bg,
             git = { change = c.cyan, add = c.green, delete = c.error },
@@ -75,7 +76,6 @@ return {
             bg_search = c.selection,
             fg_sidebar = c.fg,
             fg_float = c.fg,
-            black = c.bg,
             border = c.cursorline,
             border_highlight = c.comment,
           }
@@ -101,7 +101,7 @@ return {
             DiffDelete = { bg = c.error, fg = c.bg },
             DiffAdd = { bg = c.green, fg = c.bg },
             CursorLine = { bg = c.cursorline },
-            LineNr = { fg = c.selection },
+            LineNr = { fg = is_light and c.comment or c.selection },
             Cursor = { bg = c.cursor },
             lCursor = { bg = c.cursor },
             CursorIM = { bg = c.cursor },
@@ -122,7 +122,7 @@ return {
             MiniNotifyTitle = { fg = c.green, bg = "NONE" },
             FloatTitle = { fg = c.green, bg = "NONE" },
             FloatFooter = { fg = c.green, bg = "NONE" },
-            Visual = { bg = c.selection, fg = c.bg },
+            Visual = { bg = c.selection, fg = is_light and c.fg or c.bg },
             PreProc = { fg = c.orange },
             ["@operator"] = { fg = c.green },
             -- Inline diagnostics are text-only, matching the signs. No pill backgrounds.
@@ -160,7 +160,7 @@ return {
             TabLine = { fg = c.comment, bg = "NONE" },
             TabLineFill = { bg = "NONE" },
             TabLineSel = { fg = c.bg, bg = c.green, bold = true },
-            BlinkCmpKindDict = { fg = c.selection },
+            BlinkCmpKindDict = { fg = is_light and c.purple or c.selection },
             TroubleNormal = { bg = "NONE" },
             TroubleNormalNC = { bg = "NONE" },
             -- Untracked and ignored names used NonText (#3d3d3d) and disappeared on #0a0a0a.
@@ -188,11 +188,13 @@ return {
             mapped[name .. "CursorLine"] = picker_line
           end
           local heading_accents = { c.purple, c.green, c.cyan, c.pink, c.yellow, c.red }
+          local headline_fg = is_light and c.heading_fg or c.fg
+          local heading_badge_fg = is_light and c.bg or c.heading_fg
           for i, bg in ipairs({ c.h1, c.h2, c.h3, c.h4, c.h5, c.h6 }) do
-            mapped["Headline" .. i .. "Bg"] = { fg = c.heading_fg, bg = bg }
+            mapped["Headline" .. i .. "Bg"] = { fg = headline_fg, bg = bg }
             mapped["Headline" .. i .. "Fg"] = { fg = heading_accents[i], bold = true }
             mapped["@markup.heading." .. i .. ".markdown"] = {
-              fg = c.heading_fg,
+              fg = heading_badge_fg,
               bg = heading_accents[i],
               bold = true,
             }

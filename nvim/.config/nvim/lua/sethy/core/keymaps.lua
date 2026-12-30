@@ -54,8 +54,23 @@ vim.keymap.set("i", "<Esc>", function()
   return "<Esc>"
 end, { expr = true, silent = true, desc = "Escape and clear search highlighting" })
 
--- Executes shell command from in here making file executable
-vim.keymap.set("n", "<leader>X", "<cmd>!chmod +x %<CR>", { silent = true, desc = "makes file executable" })
+-- Make current buffer file executable without invoking a shell (safe for spaces & metacharacters)
+vim.keymap.set("n", "<leader>X", function()
+  local path = vim.api.nvim_buf_get_name(0)
+  if path == "" then
+    vim.notify("No file associated with current buffer", vim.log.levels.WARN)
+    return
+  end
+  vim.system({ "chmod", "+x", path }, {}, function(res)
+    vim.schedule(function()
+      if res.code == 0 then
+        vim.notify("Made executable: " .. vim.fn.fnamemodify(path, ":t"), vim.log.levels.INFO)
+      else
+        vim.notify("chmod failed: " .. (res.stderr or ""), vim.log.levels.ERROR)
+      end
+    end)
+  end)
+end, { silent = true, desc = "makes file executable" })
 
 local function cycle_buffer(step)
   local buffers = vim.tbl_filter(function(buf)

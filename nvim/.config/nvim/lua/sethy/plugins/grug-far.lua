@@ -7,7 +7,7 @@ return {
         "<leader>sr",
         function()
           local prefills = {}
-          if not vim.fn.mode():find("[vV]") then
+          if not vim.fn.mode():find("[vV\22]") then
             local word = vim.fn.expand("<cword>")
             if word ~= "" then
               prefills.search = word

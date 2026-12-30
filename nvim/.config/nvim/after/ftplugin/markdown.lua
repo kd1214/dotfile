@@ -20,12 +20,14 @@ local function toggle_number_visual()
 
   if has_numbers then
     for i = 1, #lines do
-      lines[i] = lines[i]:gsub("^%s*%d+%.%s*", "")
+      lines[i] = lines[i]:gsub("^(%s*)%d+%.%s*", "%1")
     end
     vim.notify("Numbers removed", vim.log.levels.INFO)
   else
     for i = 1, #lines do
-      lines[i] = i .. ". " .. lines[i]
+      if not lines[i]:match("^%s*$") then
+        lines[i] = lines[i]:gsub("^(%s*)", "%1" .. i .. ". ", 1)
+      end
     end
     vim.notify("Numbers added", vim.log.levels.INFO)
   end
@@ -39,10 +41,10 @@ local function toggle_number_current()
   local line = vim.fn.getline(line_num)
 
   if line:match("^%s*%d+%.%s") then
-    line = line:gsub("^%s*%d+%.%s*", "")
+    line = line:gsub("^(%s*)%d+%.%s*", "%1")
     vim.notify("Number removed", vim.log.levels.INFO)
-  else
-    line = "1. " .. line
+  elseif not line:match("^%s*$") then
+    line = line:gsub("^(%s*)", "%11. ", 1)
     vim.notify("Number added", vim.log.levels.INFO)
   end
 
@@ -137,13 +139,14 @@ local function toggle_checkbox_current()
   if line:match("^%s*%-%s*%[.%]%s") then
     line = line:gsub("^(%s*%-)%s*%[.%]%s*", "%1 ")
     vim.notify("Checkbox removed", vim.log.levels.INFO)
-  else
-    if line:match("^%s*%-%s") then
-      line = line:gsub("^(%s*%-)%s*", "%1 [ ] ")
-    elseif not line:match("^%s*$") then
-      line = "- [ ] " .. line
-    end
+  elseif line:match("^%s*%-%s") then
+    line = line:gsub("^(%s*%-)%s*", "%1 [ ] ")
     vim.notify("Checkbox added", vim.log.levels.INFO)
+  elseif not line:match("^%s*$") then
+    line = line:gsub("^(%s*)", "%1- [ ] ", 1)
+    vim.notify("Checkbox added", vim.log.levels.INFO)
+  else
+    return
   end
 
   vim.fn.setline(line_num, line)
@@ -158,10 +161,10 @@ local function toggle_task_state_visual()
 
   for i = 1, #lines do
     if lines[i]:match("^%s*%-%s*%[ %]") then
-      lines[i] = lines[i]:gsub("(%[) (])", "%1x%2")
+      lines[i] = lines[i]:gsub("^(%s*%-%s*)%[ %]", "%1[x]", 1)
       changed = changed + 1
-    elseif lines[i]:match("^%s*%-%s*%[x%]") or lines[i]:match("^%s*%-%s*%[X%]") then
-      lines[i] = lines[i]:gsub("(%[)[xX](])", "%1 %2")
+    elseif lines[i]:match("^%s*%-%s*%[[xX]%]") then
+      lines[i] = lines[i]:gsub("^(%s*%-%s*)%[[xX]%]", "%1[ ]", 1)
       changed = changed + 1
     end
   end
@@ -180,10 +183,10 @@ local function toggle_task_state_current()
   local line = vim.fn.getline(line_num)
 
   if line:match("^%s*%-%s*%[ %]") then
-    line = line:gsub("(%[) (])", "%1x%2")
+    line = line:gsub("^(%s*%-%s*)%[ %]", "%1[x]", 1)
     vim.notify("Task completed", vim.log.levels.INFO)
-  elseif line:match("^%s*%-%s*%[x%]") or line:match("^%s*%-%s*%[X%]") then
-    line = line:gsub("(%[)[xX](])", "%1 %2")
+  elseif line:match("^%s*%-%s*%[[xX]%]") then
+    line = line:gsub("^(%s*%-%s*)%[[xX]%]", "%1[ ]", 1)
     vim.notify("Task reopened", vim.log.levels.INFO)
   else
     vim.notify("No checkbox found to toggle", vim.log.levels.INFO)
@@ -215,14 +218,14 @@ local function smart_list_toggle_visual()
 
   if has_numbers then
     for i = 1, #lines do
-      lines[i] = lines[i]:gsub("^%s*%d+%.%s*", "")
+      lines[i] = lines[i]:gsub("^(%s*)%d+%.%s*", "%1")
     end
     vim.notify("All formatting removed", vim.log.levels.INFO)
   elseif has_checkboxes then
     for i = 1, #lines do
       lines[i] = lines[i]:gsub("^(%s*)%-%s*%[.%]%s*", "%1")
       if not lines[i]:match("^%s*$") then
-        lines[i] = i .. ". " .. lines[i]
+        lines[i] = lines[i]:gsub("^(%s*)", "%1" .. i .. ". ", 1)
       end
     end
     vim.notify("Converted to numbered list", vim.log.levels.INFO)
@@ -234,7 +237,7 @@ local function smart_list_toggle_visual()
   else
     for i = 1, #lines do
       if not lines[i]:match("^%s*$") then
-        lines[i] = "- " .. lines[i]
+        lines[i] = lines[i]:gsub("^(%s*)", "%1- ", 1)
       end
     end
     vim.notify("Added bullets", vim.log.levels.INFO)
@@ -249,19 +252,19 @@ local function smart_list_toggle_current()
   local line = vim.fn.getline(line_num)
 
   if line:match("^%s*%d+%.%s") then
-    line = line:gsub("^%s*%d+%.%s*", "")
+    line = line:gsub("^(%s*)%d+%.%s*", "%1")
     vim.notify("All formatting removed", vim.log.levels.INFO)
   elseif line:match("^%s*%-%s*%[.%]%s") then
     line = line:gsub("^(%s*)%-%s*%[.%]%s*", "%1")
     if not line:match("^%s*$") then
-      line = "1. " .. line
+      line = line:gsub("^(%s*)", "%11. ", 1)
     end
     vim.notify("Converted to numbered list", vim.log.levels.INFO)
   elseif line:match("^%s*[%-%*%+]%s") then
     line = line:gsub("^(%s*)[%-%*%+]%s*", "%1- [ ] ")
     vim.notify("Converted to checkbox", vim.log.levels.INFO)
   elseif not line:match("^%s*$") then
-    line = "- " .. line
+    line = line:gsub("^(%s*)", "%1- ", 1)
     vim.notify("Added bullet", vim.log.levels.INFO)
   end
 

@@ -1,17 +1,19 @@
 local function build_lazygit_theme()
   package.loaded["sethy.palette"] = nil
   local c = require("sethy.palette")
+  local n600 = c.neutral_600 or c.scrollbar
+  local n700 = c.neutral_700 or c.codeblock
   return {
     activeBorderColor = { c.green, "bold" },
-    inactiveBorderColor = { c.scrollbar },
+    inactiveBorderColor = { n600 },
     searchingActiveBorderColor = { c.yellow, "bold" },
     optionsTextColor = { c.cyan },
-    selectedLineBgColor = { c.cursorline },
-    inactiveViewSelectedLineBgColor = { c.codeblock },
+    selectedLineBgColor = { n600 },
+    inactiveViewSelectedLineBgColor = { n700 },
     cherryPickedCommitFgColor = { c.green },
-    cherryPickedCommitBgColor = { c.codeblock },
+    cherryPickedCommitBgColor = { n700 },
     markedBaseCommitFgColor = { c.cyan },
-    markedBaseCommitBgColor = { c.codeblock },
+    markedBaseCommitBgColor = { n700 },
     unstagedChangesColor = { c.error },
     defaultFgColor = { c.fg },
   }
@@ -234,26 +236,23 @@ return {
               local lnum = item.pos and item.pos[1] or (diag.lnum + 1)
               ret[#ret + 1] = { tostring(lnum), "Number" }
               ret[#ret + 1] = { " │ ", "Comment" }
-              local msg = (vim.split(diag.message or "", "\n", { plain = true })[1]) or ""
-              ret[#ret + 1] = { msg }
-              if diag.code or diag.source then
-                local rest = vim.split(diag.message or "", "\n", { plain = true })
-                if #rest > 1 then
-                  ret[#ret + 1] = {
-                    col = 0,
-                    virt_lines = diag_virt_lines(
-                      { message = table.concat(rest, "\n", 2), code = diag.code, source = diag.source },
-                      picker,
-                      "   "
-                    ),
-                  }
-                else
-                  if diag.code then
-                    ret[#ret + 1] = { (" (%s)"):format(diag.code), "SnacksPickerDiagnosticCode" }
-                  end
-                  if diag.source then
-                    ret[#ret + 1] = { " " .. diag.source, "SnacksPickerDiagnosticSource" }
-                  end
+              local lines = vim.split(diag.message or "", "\n", { plain = true })
+              ret[#ret + 1] = { lines[1] or "" }
+              if #lines > 1 then
+                ret[#ret + 1] = {
+                  col = 0,
+                  virt_lines = diag_virt_lines(
+                    { message = table.concat(lines, "\n", 2), code = diag.code, source = diag.source },
+                    picker,
+                    "   "
+                  ),
+                }
+              elseif diag.code or diag.source then
+                if diag.code then
+                  ret[#ret + 1] = { (" (%s)"):format(diag.code), "SnacksPickerDiagnosticCode" }
+                end
+                if diag.source then
+                  ret[#ret + 1] = { " " .. diag.source, "SnacksPickerDiagnosticSource" }
                 end
               end
               return ret
