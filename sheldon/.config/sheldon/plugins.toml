@@ -37,9 +37,3 @@ apply = ["defer"]
 [plugins.zsh-autosuggestions]
 github = "zsh-users/zsh-autosuggestions"
 apply = ["defer"]
-
-# --- Auto-close brackets and quotes (deferred) ---
-# 自动补全括号和引号，延迟加载
-[plugins.zsh-autopair]
-github = "hlissner/zsh-autopair"
-apply = ["defer"]

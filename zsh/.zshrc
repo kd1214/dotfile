@@ -8,65 +8,19 @@ export VISUAL=nvim
 # .zprofile, .zshrc.local and tool installers all prepend to PATH; keep it free of duplicates.
 typeset -U path PATH
 
-# Dynamic dark/light theme env (JQ_COLORS, FZF_DEFAULT_OPTS, STARSHIP_CONFIG, LG_CONFIG_FILE).
-_load_theme_env() {
-  if [[ -f "$HOME/.local/state/theme/theme.zsh" ]]; then
-    source "$HOME/.local/state/theme/theme.zsh"
-  elif [[ -f "$HOME/.config/zsh/theme-dark.zsh" ]]; then
-    source "$HOME/.config/zsh/theme-dark.zsh"
-  fi
-}
-_load_theme_env
-
-# Zero-polling live theme reload via SIGUSR1 from theme-switch (interactive shells only).
-if [[ -o interactive ]]; then
-  _theme_pid_dir="$HOME/.local/state/theme/zsh-pids"
-  mkdir -p "$_theme_pid_dir"
-  ps -p $$ -o lstart= > "$_theme_pid_dir/$$" 2>/dev/null || : > "$_theme_pid_dir/$$"
-  zshexit_functions+=(_theme_unregister_pid)
-  _theme_unregister_pid() { rm -f "$HOME/.local/state/theme/zsh-pids/$$" 2>/dev/null; }
-  TRAPUSR1() {
-    _load_theme_env
-    zle && zle reset-prompt 2>/dev/null || true
-  }
-fi
-
-# Ctrl+G opens the git picker. zsh-vi-mode resets keys, so this runs from zvm_after_init.
-fzf-git-menu-widget() {
-  if ! git rev-parse --is-inside-work-tree &>/dev/null; then
-    zle -M 'fzf-git: not a git repository'
-    return
-  fi
-  local action
-  action=$(printf '%s\n' files branches hashes tags remotes stashes worktrees \
-    | fzf --prompt='git> ' --height=40% --reverse --bind='ctrl-j:down,ctrl-k:up') || true
-  zle reset-prompt
-  [[ -n $action ]] && zle "fzf-git-${action}-widget"
-}
-
-fzf_git_setup() {
-  [[ -f "$HOME/.config/zsh/fzf-git.sh" ]] || return
-  source "$HOME/.config/zsh/fzf-git.sh"
-  zle -N fzf-git-menu-widget
-  local mode object letter
-  for object in files branches tags remotes hashes stashes lreflogs each_ref worktrees; do
-    letter=${object[1]}
-    for mode in emacs vicmd viins; do
-      bindkey -M "$mode" -r "^G^${(U)letter}"
-      bindkey -M "$mode" -r "^G${letter}"
-    done
-  done
-  for mode in emacs vicmd viins; do
-    bindkey -M "$mode" '^G' fzf-git-menu-widget
-  done
-}
+# Static Eldritch Dark CLI/TUI colors (bat, jq, fzf).
+export BAT_THEME="eldritch-dark"
+export JQ_COLORS="38;2;183;191;206:38;2;241;108;117:38;2;55;244;153:38;2;241;108;117:38;2;241;252;121:38;2;4;209;249:38;2;255;255;255:38;2;152;122;251"
+export FZF_DEFAULT_OPTS="--height=90% --reverse --border=rounded --padding=1 --bind=ctrl-j:down,ctrl-k:up \
+--color=bg:#0a0a0a,bg+:#3d3d3d,fg:#ffffff,fg+:#ffffff,hl:#37f499,hl+:#04d1f9 \
+--color=info:#b7bfce,prompt:#37f499,pointer:#f94dff,marker:#37f499,spinner:#f94dff \
+--color=header:#987afb,border:#3d3d3d,gutter:#0a0a0a,query:#ffffff,separator:#525252"
 
 function zvm_after_init() {
   # zsh-vi-mode resets keymaps on init, so fzf / atuin / history-search bindings belong here.
   if command -v fzf &>/dev/null; then
     source <(fzf --zsh)
   fi
-  fzf_git_setup
   if command -v atuin &>/dev/null; then
     eval "$(atuin init zsh --disable-up-arrow)"
   fi
@@ -78,10 +32,15 @@ function zvm_after_init() {
 eval "$(sheldon source)"
 
 # --- Completion ---
-# Every completion directory joins fpath before the first compinit, so the cache
-# below is the only dump in use. A bare `compinit` would read ~/.zcompdump instead.
-# Regenerate _rex with `rex completion zsh`.
-fpath=(~/.config/zsh/completions $fpath)
+# Generate Rex completions into ~/.cache/zsh/completions on demand (keeps generated code out of git).
+_zsh_comp_cache="$HOME/.cache/zsh/completions"
+if command -v rex &>/dev/null && [[ ! -f "$_zsh_comp_cache/_rex" ]]; then
+  mkdir -p "$_zsh_comp_cache"
+  rex completion zsh > "$_zsh_comp_cache/_rex" 2>/dev/null || rm -f "$_zsh_comp_cache/_rex"
+fi
+fpath=("$_zsh_comp_cache" $fpath)
+unset _zsh_comp_cache
+
 # Use a daily compinit cache: rebuild only when missing or older than 24h.
 mkdir -p "${ZSH_COMPDUMP%/*}"
 autoload -Uz compinit
@@ -121,10 +80,9 @@ alias e='exit'
 alias ..='cd ..'
 alias ...='cd ../../'
 alias vim='nvim'
-alias theme='theme-switch'
 alias rsynct='rsync -avh --progress --partial'
 
-# Git. gs/ga/gc/glog stay short; the rest follow the common git-plugin set.
+# Git shortcuts
 alias gt='git'
 alias gs='git status -sb'
 alias gst='git status'
@@ -159,23 +117,8 @@ if command -v fzf &>/dev/null; then
   export FZF_ALT_C_COMMAND='fd --type=d --hidden --strip-cwd-prefix --exclude .git'
 
   alias f='fzf --preview "bat --style=numbers --color=always --line-range :500 {}"'
-  alias fh="history 1 | sed -E 's/^[[:space:]]*[0-9]+[[:space:]]+//' | fzf"
-  fcd() { local dir; dir=$(fd --type d --hidden --exclude .git | fzf) && cd "$dir" }
-  fgb() { local branch; branch=$(git branch --format='%(refname:short)' | fzf) && git checkout "$branch" }
-  fgl() { git log --oneline | fzf --preview 'git show {1}' | awk '{print $1}' }
   fkill() { local pid; pid=$(ps aux | fzf --header-lines=1 | awk '{print $2}') && [[ "$pid" =~ ^[0-9]+$ ]] && kill -9 "$pid" }
   fman() { local cmd; cmd=$(print -l ${(k)commands} | fzf) && man "$cmd" }
-fi
-
-if command -v yazi &>/dev/null; then
-  # Official Yazi shell wrapper: `q` exits and cd's into the last directory; `Q` keeps cwd.
-  y() {
-    local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-    command yazi "$@" --cwd-file="$tmp"
-    IFS= read -r -d '' cwd < "$tmp"
-    [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
-    rm -f -- "$tmp"
-  }
 fi
 
 if command -v direnv &>/dev/null; then
