@@ -24,23 +24,19 @@ fi
 echo "Installing packages..."
 brew bundle --file="$DOTFILES_DIR/Brewfile"
 
+# Build sketchybar helper BEFORE stowing with --no-folding so the binary is linked into $HOME.
+# sketchybarrc skips the CPU/GPU/RAM items when this binary is missing.
+echo "Building sketchybar helper..."
+make -C "$DOTFILES_DIR/sketchybar/.config/sketchybar/helper"
+
 echo "Stowing packages..."
-# Pre-create directories where tools write runtime logs/state so Stow symlinks
-# individual files instead of folding the entire directory into the dotfile repo.
-mkdir -p "$HOME/.config/cliamp" "$HOME/.mactop" "$HOME/.config/rex"
-stow --no-folding -R -t "$HOME" \
-  zsh git sheldon nvim starship opencode agy lazygit \
-  rex aerospace karabiner sketchybar borders zed \
-  fastfetch bat cliamp yazi mactop rime
+# Delegate to justfile (single source of truth for package list, pre-created dirs, and ignore rules).
+just stow
 
 if command -v sheldon &>/dev/null; then
   echo "Locking Sheldon plugins..."
   sheldon lock --update
 fi
-
-# sketchybarrc skips the CPU/GPU/RAM items when this binary is missing.
-echo "Building sketchybar helper..."
-make -C "$DOTFILES_DIR/sketchybar/.config/sketchybar/helper"
 
 # Zero-polling macOS appearance watcher (Auto dark/light mode).
 echo "Installing appearance watcher..."
