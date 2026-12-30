@@ -14,7 +14,6 @@ return {
       { "<leader>f", group = "Find" },
       { "<leader>g", group = "Git" },
       { "<leader>gh", group = "Hunks" },
-      { "<leader>q", group = "Session" },
       { "<leader>r", group = "Restart" },
       { "<leader>s", group = "Search" },
       { "<leader>u", group = "UI" },
@@ -24,7 +23,7 @@ return {
     })
 
     local toggle = require("snacks").toggle
-    -- Same UI group LazyVim puts on Space u. Dark/light mode is managed globally by theme-switch.
+    -- Same UI group LazyVim puts on Space u.
     toggle.option("spell", { name = "Spelling" }):map("<leader>us")
     toggle.option("wrap", { name = "Wrap" }):map("<leader>uw")
     toggle.option("relativenumber", { name = "Relative Number" }):map("<leader>uL")

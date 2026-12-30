@@ -3,10 +3,6 @@ return {
     "saghen/blink.cmp",
     version = "v1.*",
     event = { "InsertEnter", "CmdlineEnter" },
-    dependencies = {
-      "L3MON4D3/LuaSnip",
-      "rafamadriz/friendly-snippets",
-    },
     config = function()
       require("blink.cmp").setup({
         fuzzy = {
@@ -59,10 +55,9 @@ return {
           nerd_font_variant = "mono",
         },
         snippets = {
-          preset = "luasnip",
+          preset = "default",
         },
       })
-      require("luasnip.loaders.from_vscode").lazy_load()
     end,
   },
 }

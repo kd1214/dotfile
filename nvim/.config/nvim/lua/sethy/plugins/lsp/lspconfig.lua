@@ -168,32 +168,6 @@ return {
       },
     })
 
-    -- emmet_language_server
-    vim.lsp.config("emmet_language_server", {
-      filetypes = {
-        "css",
-        "html",
-        "javascript",
-        "javascriptreact",
-        "less",
-        "sass",
-        "scss",
-        "svelte",
-        "typescriptreact",
-      },
-      init_options = {
-        includeLanguages = {},
-        excludeLanguages = {},
-        extensionsPath = {},
-        preferences = {},
-        showAbbreviationSuggestions = true,
-        showExpandedAbbreviation = "always",
-        showSuggestionsAsSnippets = false,
-        syntaxProfiles = {},
-        variables = {},
-      },
-    })
-
     -- ts_ls (TypeScript/JavaScript)
     vim.lsp.config("ts_ls", {
       filetypes = {
@@ -330,7 +304,6 @@ return {
     vim.lsp.enable({
       "lua_ls",
       "cssls",
-      "emmet_language_server",
       "ts_ls",
       "gopls",
       "astro",

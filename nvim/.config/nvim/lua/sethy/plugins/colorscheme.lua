@@ -1,22 +1,17 @@
 return {
-  -- Eldritch theme driven by sethy.palette (generated from theme/palettes/).
+  -- Eldritch Dark theme driven by sethy.palette.
   {
     "eldritch-theme/eldritch.nvim",
     lazy = false,
     priority = 1000,
     config = function()
-      local function apply_colorscheme()
-        package.loaded["sethy.palette"] = nil
-        package.loaded["eldritch.colors"] = nil
-        package.loaded["eldritch.theme"] = nil
-        local c = require("sethy.palette")
-        local util = require("eldritch.util")
-        local is_light = c.mode == "light"
-        vim.o.background = is_light and "light" or "dark"
-        util.bg = c.bg
-        util.fg = c.fg
+      local c = require("sethy.palette")
+      local util = require("eldritch.util")
+      vim.o.background = "dark"
+      util.bg = c.bg
+      util.fg = c.fg
 
-        require("eldritch").setup({
+      require("eldritch").setup({
         transparent = true,
         terminal_colors = true,
         styles = {
@@ -51,8 +46,8 @@ return {
             bright_white = c.fg,
             menu = c.bg,
             visual = c.selection,
-            gutter_fg = is_light and c.comment or c.selection,
-            nontext = is_light and c.comment or c.selection,
+            gutter_fg = c.selection,
+            nontext = c.selection,
             white = c.fg,
             black = c.bg,
             git = { change = c.cyan, add = c.green, delete = c.error },
@@ -101,7 +96,7 @@ return {
             DiffDelete = { bg = c.error, fg = c.bg },
             DiffAdd = { bg = c.green, fg = c.bg },
             CursorLine = { bg = c.cursorline },
-            LineNr = { fg = is_light and c.comment or c.selection },
+            LineNr = { fg = c.selection },
             Cursor = { bg = c.cursor },
             lCursor = { bg = c.cursor },
             CursorIM = { bg = c.cursor },
@@ -114,18 +109,13 @@ return {
             SpellRare = { sp = c.purple, undercurl = true, bold = true, italic = true },
             RenderMarkdownCode = { bg = c.codeblock },
             RenderMarkdownQuote = { fg = c.warn },
-            TreesitterContext = { sp = c.bg },
             NormalFloat = { bg = "NONE" },
             FloatBorder = { fg = c.green, bg = "NONE" },
-            MiniNotifyBorder = { fg = c.green, bg = "NONE" },
-            MiniNotifyNormal = { fg = c.fg, bg = "NONE" },
-            MiniNotifyTitle = { fg = c.green, bg = "NONE" },
             FloatTitle = { fg = c.green, bg = "NONE" },
             FloatFooter = { fg = c.green, bg = "NONE" },
-            Visual = { bg = c.selection, fg = is_light and c.fg or c.bg },
+            Visual = { bg = c.selection, fg = c.bg },
             PreProc = { fg = c.orange },
             ["@operator"] = { fg = c.green },
-            -- Inline diagnostics are text-only, matching the signs. No pill backgrounds.
             DiagnosticVirtualTextError = { bg = "NONE", fg = c.error },
             DiagnosticVirtualTextWarn = { bg = "NONE", fg = c.warn },
             DiagnosticVirtualTextInfo = { bg = "NONE", fg = c.cyan },
@@ -133,7 +123,6 @@ return {
             DiagnosticVirtualTextOk = { bg = "NONE", fg = c.green },
             DiagnosticInfo = { fg = c.cyan },
             DiagnosticHint = { fg = c.green },
-            -- Eldritch paints inlay hints as a cyan chip. Use the comment color, no background.
             LspInlayHint = { fg = c.comment, bg = "NONE", italic = true },
             MiniIconsGrey = { fg = c.comment },
             MiniIconsGreen = { fg = c.green },
@@ -144,15 +133,12 @@ return {
             MiniIconsYellow = { fg = c.yellow },
             MiniIconsOrange = { fg = c.red },
             MiniIconsRed = { fg = c.error },
-            MiniTrailspace = {},
             DiagnosticWarn = { fg = c.warn },
             DiagnosticOk = { fg = c.purple },
             DiagnosticError = { fg = c.error },
             ColorColumn = { bg = c.cursorline },
             StatusLine = { fg = c.fg, bg = "NONE" },
             StatusLineNC = { fg = c.comment, bg = "NONE" },
-            -- The winbar sits on the same glass. WinBar1 is the modified flag and
-            -- the path, WinBar3 is the filename.
             WinBar = { bg = "NONE" },
             WinBarNC = { bg = "NONE" },
             WinBar1 = { fg = c.cyan },
@@ -160,17 +146,12 @@ return {
             TabLine = { fg = c.comment, bg = "NONE" },
             TabLineFill = { bg = "NONE" },
             TabLineSel = { fg = c.bg, bg = c.green, bold = true },
-            BlinkCmpKindDict = { fg = is_light and c.purple or c.selection },
-            TroubleNormal = { bg = "NONE" },
-            TroubleNormalNC = { bg = "NONE" },
-            -- Untracked and ignored names used NonText (#3d3d3d) and disappeared on #0a0a0a.
+            BlinkCmpKindDict = { fg = c.selection },
             SnacksPickerGitStatusUntracked = { fg = c.comment },
             SnacksPickerGitStatusIgnored = { fg = c.comment },
             SnacksPickerPathIgnored = { fg = c.comment },
             SnacksPickerPathHidden = { fg = c.comment },
           }
-          -- Picker and file tree follow the terminal background, so the
-          -- terminal's window opacity applies. The current row stays a solid gray.
           local picker_body = { fg = c.fg, bg = "NONE" }
           local picker_border = { fg = c.green, bg = "NONE" }
           local picker_line = { fg = c.fg, bg = c.cursorline }
@@ -188,13 +169,11 @@ return {
             mapped[name .. "CursorLine"] = picker_line
           end
           local heading_accents = { c.purple, c.green, c.cyan, c.pink, c.yellow, c.red }
-          local headline_fg = is_light and c.heading_fg or c.fg
-          local heading_badge_fg = is_light and c.bg or c.heading_fg
           for i, bg in ipairs({ c.h1, c.h2, c.h3, c.h4, c.h5, c.h6 }) do
-            mapped["Headline" .. i .. "Bg"] = { fg = headline_fg, bg = bg }
+            mapped["Headline" .. i .. "Bg"] = { fg = c.fg, bg = bg }
             mapped["Headline" .. i .. "Fg"] = { fg = heading_accents[i], bold = true }
             mapped["@markup.heading." .. i .. ".markdown"] = {
-              fg = heading_badge_fg,
+              fg = c.heading_fg,
               bg = heading_accents[i],
               bold = true,
             }
@@ -204,28 +183,7 @@ return {
           end
         end,
       })
-        -- setup() only configures; this actually applies the theme.
-        vim.cmd.colorscheme("eldritch")
-      end
-
-      apply_colorscheme()
-
-      -- Zero-polling live hot-reload when theme-switch sends SIGUSR1.
-      vim.api.nvim_create_autocmd("Signal", {
-        group = vim.api.nvim_create_augroup("SetyThemeReload", { clear = true }),
-        pattern = "SIGUSR1",
-        callback = function()
-          vim.schedule(function()
-            if _G.SetyReloadSnacksLazygit then
-              _G.SetyReloadSnacksLazygit()
-            end
-            apply_colorscheme()
-            if _G.SetyReloadLualine then
-              _G.SetyReloadLualine()
-            end
-          end)
-        end,
-      })
+      vim.cmd.colorscheme("eldritch")
     end,
   },
 }
