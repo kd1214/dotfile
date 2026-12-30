@@ -36,6 +36,7 @@ static struct mach_server g_mach_server;
 static mach_port_t g_mach_port = 0;
 
 static inline char* env_get_value_for_key(env env, char* key) {
+  if (!env || !key) return (char*)"";
   uint32_t caret = 0;
   for(;;) {
     if (!env[caret]) break;
@@ -116,13 +117,16 @@ static inline char* mach_send_message(mach_port_t port, char* message, uint32_t 
   msg.descriptor.deallocate = false;
   msg.descriptor.type = MACH_MSG_OOL_DESCRIPTOR;
 
-  mach_msg(&msg.header,
-           MACH_SEND_MSG,
-           sizeof(struct mach_message),
-           0,
-           MACH_PORT_NULL,
-           MACH_MSG_TIMEOUT_NONE,
-           MACH_PORT_NULL              );
+  mach_msg_return_t ret = mach_msg(&msg.header,
+                                   MACH_SEND_MSG,
+                                   sizeof(struct mach_message),
+                                   0,
+                                   MACH_PORT_NULL,
+                                   MACH_MSG_TIMEOUT_NONE,
+                                   MACH_PORT_NULL              );
+  if (ret != MACH_MSG_SUCCESS && port == g_mach_port) {
+    g_mach_port = 0;
+  }
 
   return NULL;
 }
@@ -162,7 +166,9 @@ static inline bool mach_server_begin(struct mach_server* mach_server, mach_handl
   struct mach_buffer buffer;
   while (mach_server->is_running) {
     mach_receive_message(mach_server->port, &buffer, false);
-    mach_server->handler((env)buffer.message.descriptor.address);
+    if (buffer.message.descriptor.address) {
+      mach_server->handler((env)buffer.message.descriptor.address);
+    }
     mach_msg_destroy(&buffer.message.header);
   }
 
@@ -176,19 +182,23 @@ static inline char* sketchybar(char* message) {
 
   char quote = '\0';
   uint32_t caret = 0;
-  for (int i = 0; i < message_length; ++i) {
+  for (uint32_t i = 0; i < message_length; ++i) {
     if (message[i] == '"' || message[i] == '\'') {
       if (quote == message[i]) quote = '\0';
-      else quote = message[i];
+      else if (!quote) quote = message[i];
+      else formatted_message[caret++] = message[i];
       continue;
     }
-    formatted_message[caret] = message[i];
-    if (message[i] == ' ' && !quote) formatted_message[caret] = '\0';
-    caret++;
+    if (message[i] == ' ' && !quote) {
+      if (caret == 0 || formatted_message[caret - 1] == '\0') continue;
+      formatted_message[caret++] = '\0';
+      continue;
+    }
+    formatted_message[caret++] = message[i];
   }
 
-  if (caret > 0 && formatted_message[caret] == '\0'
-      && formatted_message[caret - 1] == '\0') {
+  while (caret >= 2 && formatted_message[caret - 1] == '\0'
+         && formatted_message[caret - 2] == '\0') {
     caret--;
   }
 

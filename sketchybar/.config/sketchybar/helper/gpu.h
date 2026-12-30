@@ -245,7 +245,7 @@ static inline void gpu_append_top_procs(struct gpu* gpu,
     } else if (i == 0) {
       written = snprintf(gpu->command + *length, remaining,
                          " --set gpu.popup.proc.1 drawing=on "
-                         "icon='Nothing using the GPU' label='' ");
+                         "icon='Nothing using the GPU' label=''");
     } else {
       written = snprintf(gpu->command + *length, remaining,
                          " --set gpu.popup.proc.%u drawing=off", i + 1);

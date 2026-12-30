@@ -129,13 +129,17 @@ static inline void cpu_update(struct cpu* cpu,
     uint32_t delta_idle = cpu->load.cpu_ticks[CPU_STATE_IDLE]
                           - cpu->prev_load.cpu_ticks[CPU_STATE_IDLE];
 
-    double user_perc = (double)delta_user / (double)(delta_system
-                                                     + delta_user
-                                                     + delta_idle);
+    uint32_t delta_nice = cpu->load.cpu_ticks[CPU_STATE_NICE]
+                          - cpu->prev_load.cpu_ticks[CPU_STATE_NICE];
 
-    double sys_perc = (double)delta_system / (double)(delta_system
-                                                      + delta_user
-                                                      + delta_idle);
+    uint32_t delta_total = delta_system + delta_user + delta_idle + delta_nice;
+    if (delta_total == 0) {
+      cpu->command[0] = '\0';
+      return;
+    }
+
+    double user_perc = (double)(delta_user + delta_nice) / (double)delta_total;
+    double sys_perc = (double)delta_system / (double)delta_total;
 
     double total_perc = user_perc + sys_perc;
 
