@@ -1,5 +1,3 @@
-local opts = { noremap = true, silent = true }
-
 vim.g.mapleader = " "
 
 -- Better up/down on wrapped lines while keeping count jumps (e.g. 5j) linewise.
@@ -30,8 +28,8 @@ vim.keymap.set("n", "<C-u>", "<C-u>zz", { desc = "move up in buffer with cursor 
 vim.keymap.set("n", "n", "nzzzv")
 vim.keymap.set("n", "N", "Nzzzv")
 
-vim.keymap.set("v", "<", "<gv", opts)
-vim.keymap.set("v", ">", ">gv", opts)
+vim.keymap.set("v", "<", "<gv", { silent = true })
+vim.keymap.set("v", ">", ">gv", { silent = true })
 
 -- paste over selection without losing yanked
 vim.keymap.set("x", "p", [["_dP]])
@@ -127,7 +125,7 @@ vim.keymap.set("t", "<C-l>", "<C-\\><C-n><C-w>l", { desc = "Window right" })
 
 vim.keymap.set("n", "<leader>l", "<cmd>Lazy<cr>", { desc = "Lazy" })
 
--- Restart cleanly: close non-file plugin windows (e.g. explorer/trouble) so
+-- Restart cleanly: close non-file plugin windows (e.g. explorer) so
 -- :mksession doesn't save broken layouts or expand cmdheight on restore.
 vim.keymap.set("n", "<leader>re", function()
   local has_normal_win = false

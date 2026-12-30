@@ -77,8 +77,6 @@ return {
           for key, value in pairs(mapped) do
             colors[key] = value
           end
-          util.bg = c.bg
-          util.fg = c.fg
           colors.diff = {
             add = util.darken(c.green, 0.15),
             delete = util.darken(c.error, 0.15),

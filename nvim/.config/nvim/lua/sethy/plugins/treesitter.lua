@@ -74,82 +74,36 @@ return {
       })
     end,
   },
-  -- NOTE: Treesitter textobjects queries (used by mini.ai) and jump motions
   {
     "nvim-treesitter/nvim-treesitter-textobjects",
     branch = "main",
     event = "VeryLazy",
     opts = {
-      move = {
-        set_jumps = true,
-      },
+      move = { set_jumps = true },
     },
-    keys = {
-      {
-        "]f",
-        function()
-          require("nvim-treesitter-textobjects.move").goto_next_start("@function.outer", "textobjects")
-        end,
-        mode = { "n", "x", "o" },
-        desc = "Next function start",
-      },
-      {
-        "[f",
-        function()
-          require("nvim-treesitter-textobjects.move").goto_previous_start("@function.outer", "textobjects")
-        end,
-        mode = { "n", "x", "o" },
-        desc = "Prev function start",
-      },
-      {
-        "]F",
-        function()
-          require("nvim-treesitter-textobjects.move").goto_next_end("@function.outer", "textobjects")
-        end,
-        mode = { "n", "x", "o" },
-        desc = "Next function end",
-      },
-      {
-        "[F",
-        function()
-          require("nvim-treesitter-textobjects.move").goto_previous_end("@function.outer", "textobjects")
-        end,
-        mode = { "n", "x", "o" },
-        desc = "Prev function end",
-      },
-      {
-        "]a",
-        function()
-          require("nvim-treesitter-textobjects.move").goto_next_start("@parameter.inner", "textobjects")
-        end,
-        mode = { "n", "x", "o" },
-        desc = "Next argument",
-      },
-      {
-        "[a",
-        function()
-          require("nvim-treesitter-textobjects.move").goto_previous_start("@parameter.inner", "textobjects")
-        end,
-        mode = { "n", "x", "o" },
-        desc = "Prev argument",
-      },
-      {
-        "]C",
-        function()
-          require("nvim-treesitter-textobjects.move").goto_next_start("@class.outer", "textobjects")
-        end,
-        mode = { "n", "x", "o" },
-        desc = "Next class",
-      },
-      {
-        "[C",
-        function()
-          require("nvim-treesitter-textobjects.move").goto_previous_start("@class.outer", "textobjects")
-        end,
-        mode = { "n", "x", "o" },
-        desc = "Prev class",
-      },
-    },
+    keys = (function()
+      local modes = { "n", "x", "o" }
+      local specs = {
+        { "]f", "goto_next_start", "@function.outer", "Next function start" },
+        { "[f", "goto_previous_start", "@function.outer", "Prev function start" },
+        { "]F", "goto_next_end", "@function.outer", "Next function end" },
+        { "[F", "goto_previous_end", "@function.outer", "Prev function end" },
+        { "]a", "goto_next_start", "@parameter.inner", "Next argument" },
+        { "[a", "goto_previous_start", "@parameter.inner", "Prev argument" },
+        { "]C", "goto_next_start", "@class.outer", "Next class" },
+        { "[C", "goto_previous_start", "@class.outer", "Prev class" },
+      }
+      return vim.tbl_map(function(item)
+        return {
+          item[1],
+          function()
+            require("nvim-treesitter-textobjects.move")[item[2]](item[3], "textobjects")
+          end,
+          mode = modes,
+          desc = item[4],
+        }
+      end, specs)
+    end)(),
   },
   {
     "windwp/nvim-ts-autotag",

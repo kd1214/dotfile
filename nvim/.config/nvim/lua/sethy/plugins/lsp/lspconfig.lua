@@ -176,7 +176,6 @@ return {
         "typescript",
         "typescriptreact",
       },
-      single_file_support = true,
       init_options = {
         preferences = {
           includeCompletionsForModuleExports = true,
@@ -222,7 +221,6 @@ return {
     vim.lsp.config("cssls", {
       filetypes = { "css", "scss", "less" },
       init_options = { provideFormatter = true },
-      single_file_support = true,
       settings = {
         css = {
           lint = {
