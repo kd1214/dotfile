@@ -47,6 +47,9 @@ volume_change() {
 }
 
 mouse_clicked() {
+  case "$PERCENTAGE" in
+    ''|*[!0-9]*) return 0 ;;
+  esac
   osascript -e "set volume output volume $PERCENTAGE" \
             -e 'set volume output muted false'
 }

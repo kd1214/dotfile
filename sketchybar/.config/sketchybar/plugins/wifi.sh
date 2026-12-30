@@ -26,27 +26,13 @@ update() {
     "You are not associated with an AirPort network." | "") ssid="" ;;
   esac
 
-  if [ "$interface" = "$device" ]; then
-    if [ -n "$ip" ]; then
-      icon=$WIFI_CONNECTED
-      color=$GREEN
-    else
-      icon=$WIFI_DISCONNECTED
-      color=$GREY
-    fi
-  else
-    if [ -n "$ip" ]; then
-      icon=$ETHERNET_CONNECTED
-      color=$GREEN
-    else
-      icon=$WIFI_DISCONNECTED
-      color=$GREY
-    fi
-  fi
-
   if [ -n "$ip" ]; then
+    icon=$([ "$interface" = "$device" ] && echo "$WIFI_CONNECTED" || echo "$ETHERNET_CONNECTED")
+    color=$GREEN
     label="${ssid:+$ssid }$ip"
   else
+    icon=$WIFI_DISCONNECTED
+    color=$GREY
     label="Disconnected"
   fi
 
@@ -64,7 +50,6 @@ click() {
 }
 
 case "$SENDER" in
-  wifi_change) update ;;
   mouse.clicked) click ;;
   *) update ;;
 esac

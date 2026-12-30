@@ -1,5 +1,5 @@
 # https://github.com/FelixKratz/dotfiles
-# Bar geometry and the CPU/RAM/GPU graphs follow linkarzu's sketchybar layout.
+# Bar geometry and the CPU/RAM/Disk graphs.
 
 source "$CONFIG_DIR/colors.sh"
 source "$CONFIG_DIR/icons.sh"
@@ -61,7 +61,7 @@ sketchybar --default "${default[@]}"
 sketchybar --add event aerospace_workspace_change
 
 # Clear stale UI toggle state on bar reload.
-rm -f "${HOME}/.cache/sketchybar/zen.on" "${HOME}/.cache/sketchybar/apple-popup.on"
+rm -f "${HOME}/.cache/sketchybar/zen.on"
 
 ##### Left #####
 source "$ITEM_DIR/apple.sh"

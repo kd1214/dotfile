@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Half as wide as the CPU, RAM and GPU graphs.
+# Half as wide as the CPU and RAM graphs.
 DISK_WIDTH=$((USAGE_GRAPH_WIDTH / 2))
 
 # Shift zero-width labels back over the graph, including its right padding.
