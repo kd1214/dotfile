@@ -22,7 +22,7 @@ _load_theme_env
 if [[ -o interactive ]]; then
   _theme_pid_dir="$HOME/.local/state/theme/zsh-pids"
   mkdir -p "$_theme_pid_dir"
-  : > "$_theme_pid_dir/$$"
+  ps -p $$ -o lstart= > "$_theme_pid_dir/$$" 2>/dev/null || : > "$_theme_pid_dir/$$"
   zshexit_functions+=(_theme_unregister_pid)
   _theme_unregister_pid() { rm -f "$HOME/.local/state/theme/zsh-pids/$$" 2>/dev/null; }
   TRAPUSR1() {
@@ -85,11 +85,13 @@ fpath=(~/.config/zsh/completions $fpath)
 # Use a daily compinit cache: rebuild only when missing or older than 24h.
 mkdir -p "${ZSH_COMPDUMP%/*}"
 autoload -Uz compinit
-if [[ ! -f "$ZSH_COMPDUMP" || -n "$ZSH_COMPDUMP"(#qN.mh+24) ]]; then
+typeset -a _stale_compdump=($ZSH_COMPDUMP(N.mh+24))
+if [[ ! -f "$ZSH_COMPDUMP" || ${#_stale_compdump} -gt 0 ]]; then
   compinit -d "$ZSH_COMPDUMP"
 else
   compinit -C -d "$ZSH_COMPDUMP"
 fi
+unset _stale_compdump
 
 # --- History ---
 HISTFILE="$HOME/.local/state/zsh/history"
@@ -161,7 +163,7 @@ if command -v fzf &>/dev/null; then
   fcd() { local dir; dir=$(fd --type d --hidden --exclude .git | fzf) && cd "$dir" }
   fgb() { local branch; branch=$(git branch --format='%(refname:short)' | fzf) && git checkout "$branch" }
   fgl() { git log --oneline | fzf --preview 'git show {1}' | awk '{print $1}' }
-  fkill() { local pid; pid=$(ps aux | fzf | awk '{print $2}') && kill -9 "$pid" }
+  fkill() { local pid; pid=$(ps aux | fzf --header-lines=1 | awk '{print $2}') && [[ "$pid" =~ ^[0-9]+$ ]] && kill -9 "$pid" }
   fman() { local cmd; cmd=$(print -l ${(k)commands} | fzf) && man "$cmd" }
 fi
 
@@ -205,7 +207,7 @@ if command -v zoxide &>/dev/null; then
   cd() {
     if [[ $# -eq 0 ]]; then
       builtin cd ~
-    elif [[ -d "$1" ]] || [[ "$1" = '-' ]] || [[ "$1" =~ ^[-+][0-9]+$ ]]; then
+    elif [[ "$1" == "--" || "$1" =~ ^-[PL]+$ || -d "$1" || "$1" == '-' || "$1" =~ ^[-+][0-9]+$ ]]; then
       builtin cd "$@"
     else
       __zoxide_z "$@"

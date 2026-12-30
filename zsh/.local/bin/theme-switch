@@ -15,7 +15,9 @@ mkdir -p "$STATE_DIR" "$ZSH_PIDS_DIR"
 LOCK_HELD=0
 release_lock() {
   if [[ "$LOCK_HELD" == "1" ]]; then
-    rm -rf "$LOCK_DIR" 2>/dev/null || true
+    if [[ "$(cat "$LOCK_DIR/pid" 2>/dev/null || true)" == "$$" ]]; then
+      rm -rf "$LOCK_DIR" 2>/dev/null || true
+    fi
     LOCK_HELD=0
   fi
 }
@@ -24,17 +26,20 @@ trap release_lock EXIT
 acquire_lock() {
   local tries=0
   while ! mkdir "$LOCK_DIR" 2>/dev/null; do
-    # Reclaim stale lock if holder PID is gone.
+    # Atomically reclaim stale lock only when holder PID is confirmed dead.
     local holder=""
     [[ -f "$LOCK_DIR/pid" ]] && holder="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
     if [[ -n "$holder" && "$holder" =~ ^[0-9]+$ ]] && ! kill -0 "$holder" 2>/dev/null; then
-      rm -rf "$LOCK_DIR" 2>/dev/null || true
+      local stale="${LOCK_DIR}.stale.$$"
+      if mv "$LOCK_DIR" "$stale" 2>/dev/null; then
+        rm -rf "$stale" 2>/dev/null || true
+      fi
       continue
     fi
     tries=$((tries + 1))
-    if (( tries >= 50 )); then
-      rm -rf "$LOCK_DIR" 2>/dev/null || true
-      continue
+    if (( tries >= 200 )); then
+      echo "theme-switch: timed out waiting for lock held by PID ${holder:-unknown}" >&2
+      return 1
     fi
     sleep 0.05
   done
@@ -73,7 +78,7 @@ set_system_appearance() {
   local target="$1"
   local flag="false"
   [[ "$target" == "dark" ]] && flag="true"
-  osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $flag" >/dev/null 2>&1 || true
+  osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $flag" >/dev/null
 }
 
 notify_running_tools() {
@@ -90,17 +95,33 @@ notify_running_tools() {
   # Neovim: SIGUSR1 triggers live hot-reload without restarting
   pkill -USR1 -x nvim 2>/dev/null || true
 
-  # Interactive Zsh shells registered in zsh-pids/ (never signals non-interactive scripts)
+  # Interactive Zsh shells registered in zsh-pids/ (verify process identity before signaling)
   if [[ -d "$ZSH_PIDS_DIR" ]]; then
-    local f pid
+    local f pid comm expected_lstart actual_lstart
     for f in "$ZSH_PIDS_DIR"/*; do
       [[ -e "$f" ]] || break
       pid="${f##*/}"
-      if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
-        kill -USR1 "$pid" 2>/dev/null || rm -f "$f"
-      else
+      if [[ ! "$pid" =~ ^[0-9]+$ ]] || ! kill -0 "$pid" 2>/dev/null; then
         rm -f "$f"
+        continue
       fi
+      comm="$(ps -p "$pid" -o comm= 2>/dev/null || true)"
+      case "${comm##*/}" in
+        zsh|-zsh) ;;
+        *)
+          [[ -n "$comm" ]] && rm -f "$f"
+          continue
+          ;;
+      esac
+      expected_lstart="$(cat "$f" 2>/dev/null || true)"
+      if [[ -n "$expected_lstart" ]]; then
+        actual_lstart="$(ps -p "$pid" -o lstart= 2>/dev/null || true)"
+        if [[ "$actual_lstart" != "$expected_lstart" ]]; then
+          [[ -n "$actual_lstart" ]] && rm -f "$f"
+          continue
+        fi
+      fi
+      kill -USR1 "$pid" 2>/dev/null || rm -f "$f"
     done
   fi
 }
@@ -111,13 +132,24 @@ apply_variant() {
   local prev
   prev="$(read_current)"
 
-  # Always ensure state symlinks/targets exist, then fast-exit if unchanged.
+  local delta_src="$HOME/.config/delta/theme-${variant}.gitconfig"
+  local zsh_src="$HOME/.config/zsh/theme-${variant}.zsh"
+  local mactop_src="$HOME/.mactop/theme-${variant}.json"
+  local agy_src="$HOME/.local/share/agy-themes/eldritch-${variant}.json"
+  local agy_dst="$HOME/.gemini/antigravity-cli/themes/eldritch.json"
+
+  # Verify exact symlink targets and copied file contents before fast-exiting.
   local links_ok=1
-  [[ -L "$STATE_DIR/delta.gitconfig" && -L "$STATE_DIR/theme.zsh" ]] || links_ok=0
-  if [[ -f "$HOME/.mactop/theme-${variant}.json" && ! -L "$HOME/.mactop/theme.json" ]]; then
+  if [[ -f "$delta_src" && "$(readlink "$STATE_DIR/delta.gitconfig" 2>/dev/null || true)" != "$delta_src" ]]; then
     links_ok=0
   fi
-  if [[ -f "$HOME/.local/share/agy-themes/eldritch-${variant}.json" && ! -f "$HOME/.gemini/antigravity-cli/themes/eldritch.json" ]]; then
+  if [[ -f "$zsh_src" && "$(readlink "$STATE_DIR/theme.zsh" 2>/dev/null || true)" != "$zsh_src" ]]; then
+    links_ok=0
+  fi
+  if [[ -f "$mactop_src" && "$(readlink "$HOME/.mactop/theme.json" 2>/dev/null || true)" != "$mactop_src" ]]; then
+    links_ok=0
+  fi
+  if [[ -f "$agy_src" ]] && ! cmp -s "$agy_src" "$agy_dst" 2>/dev/null; then
     links_ok=0
   fi
 
@@ -125,24 +157,22 @@ apply_variant() {
     return 0
   fi
 
-  printf '%s\n' "$variant" > "$CURRENT_FILE"
   rm -f "$STATE_DIR/lazygit-theme.yml"
 
-  [[ -f "$HOME/.config/delta/theme-${variant}.gitconfig" ]] && \
-    ln -sfn "$HOME/.config/delta/theme-${variant}.gitconfig" "$STATE_DIR/delta.gitconfig"
-  [[ -f "$HOME/.config/zsh/theme-${variant}.zsh" ]] && \
-    ln -sfn "$HOME/.config/zsh/theme-${variant}.zsh" "$STATE_DIR/theme.zsh"
-  if [[ -f "$HOME/.mactop/theme-${variant}.json" ]]; then
-    ln -sfn "$HOME/.mactop/theme-${variant}.json" "$HOME/.mactop/theme.json"
-  fi
+  [[ -f "$delta_src" ]] && ln -sfn "$delta_src" "$STATE_DIR/delta.gitconfig"
+  [[ -f "$zsh_src" ]] && ln -sfn "$zsh_src" "$STATE_DIR/theme.zsh"
+  [[ -f "$mactop_src" ]] && ln -sfn "$mactop_src" "$HOME/.mactop/theme.json"
   # Antigravity CLI hot-watches ~/.gemini/antigravity-cli/themes/*.json.
   # Keep a single theme named "Eldritch" and atomically swap its contents so
   # running agy sessions live-reload with zero duplicate-name warnings.
-  local agy_src="$HOME/.local/share/agy-themes/eldritch-${variant}.json"
-  local agy_dst="$HOME/.gemini/antigravity-cli/themes/eldritch.json"
   if [[ -f "$agy_src" ]]; then
     mkdir -p "$(dirname "$agy_dst")"
-    cp "$agy_src" "${agy_dst}.tmp.$$" && mv "${agy_dst}.tmp.$$" "$agy_dst"
+    local agy_tmp="${agy_dst}.tmp.$$"
+    if ! cp "$agy_src" "$agy_tmp"; then
+      rm -f "$agy_tmp"
+      return 1
+    fi
+    mv "$agy_tmp" "$agy_dst"
   fi
   local agy_settings="$HOME/.gemini/antigravity-cli/settings.json"
   if [[ -f "$agy_settings" ]] && command -v jq >/dev/null 2>&1; then
@@ -156,6 +186,10 @@ apply_variant() {
     fi
   fi
 
+  local cur_tmp="${CURRENT_FILE}.tmp.$$"
+  printf '%s\n' "$variant" > "$cur_tmp"
+  mv "$cur_tmp" "$CURRENT_FILE"
+
   notify_running_tools
 }
 
@@ -168,10 +202,13 @@ case "$cmd" in
       cur="$(system_variant)"
       next="dark"
       [[ "$cur" == "dark" ]] && next="light"
-      # Apply immediately under the lock before flipping macOS appearance so the
-      # resulting appearance-watch callback sees current == next and is a no-op.
+      # Flip macOS appearance first so failed Automation/osascript permissions
+      # never leave local state wedged ahead of the OS.
+      if ! set_system_appearance "$next"; then
+        echo "theme-switch: failed to set macOS appearance to $next" >&2
+        exit 1
+      fi
       apply_variant "$next"
-      set_system_appearance "$next"
       echo "auto -> $next"
     else
       next="dark"
@@ -192,18 +229,20 @@ case "$cmd" in
     acquire_lock
     printf '%s\n' "$cmd" > "$MODE_FILE"
     if [[ "${2:-}" == "--system" ]]; then
-      set_system_appearance "$cmd"
+      set_system_appearance "$cmd" || echo "theme-switch: warning: failed to set macOS appearance" >&2
     fi
     apply_variant "$cmd" 1
     echo "$cmd"
     ;;
   sync)
     acquire_lock
+    force=0
+    [[ "${2:-}" == "--force" ]] && force=1
     mode="$(read_mode)"
     if [[ "$mode" == "auto" ]]; then
-      apply_variant "$(system_variant)"
+      apply_variant "$(system_variant)" "$force"
     else
-      apply_variant "$mode"
+      apply_variant "$mode" "$force"
     fi
     ;;
   status)
@@ -218,12 +257,12 @@ case "$cmd" in
     ;;
   -h|--help|help)
     cat <<'EOF'
-Usage: theme-switch [toggle|auto|dark|light|sync|status]
+Usage: theme-switch [toggle|auto|dark|light|sync [--force]|status]
   toggle            Flip dark <-> light (flips macOS appearance when in auto mode)
   auto              Follow macOS appearance automatically (zero-polling watcher)
   dark [--system]   Lock theme to eldritch-dark (--system also sets macOS dark)
   light [--system]  Lock theme to eldritch-light (--system also sets macOS light)
-  sync              Apply current state (used by appearance-watch on OS change)
+  sync [--force]    Apply current state (--force refreshes copies & notifies tools)
   status            Print current mode and active variant
 EOF
     ;;

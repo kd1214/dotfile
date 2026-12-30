@@ -32,14 +32,36 @@ static char g_switch_bin[PATH_MAX];
 static char g_plist_path[PATH_MAX];
 static uint64_t g_event_gen = 0;
 static dispatch_source_t g_vnode_src = NULL;
+static dispatch_queue_t g_sync_queue = NULL;
 
-static void run_sync(void) {
+static void run_sync_blocking(void) {
   char *argv[] = { g_switch_bin, "sync", NULL };
+  posix_spawnattr_t attr;
+  if (posix_spawnattr_init(&attr) != 0) {
+    return;
+  }
+
+  sigset_t sigdef;
+  sigemptyset(&sigdef);
+  sigaddset(&sigdef, SIGTERM);
+  sigaddset(&sigdef, SIGINT);
+  posix_spawnattr_setsigdefault(&attr, &sigdef);
+  posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_CLOEXEC_DEFAULT);
+
   pid_t pid = 0;
-  if (posix_spawn(&pid, g_switch_bin, NULL, NULL, argv, environ) == 0 && pid > 0) {
+  int rc = posix_spawn(&pid, g_switch_bin, NULL, &attr, argv, environ);
+  posix_spawnattr_destroy(&attr);
+
+  if (rc == 0 && pid > 0) {
     int status = 0;
     while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
   }
+}
+
+static void run_sync(void) {
+  dispatch_async(g_sync_queue, ^{
+    run_sync_blocking();
+  });
 }
 
 static void schedule_sync(void) {
@@ -76,11 +98,13 @@ static void schedule_rewatch(void) {
 
 static void watch_global_plist(void) {
   if (g_vnode_src) {
-    dispatch_source_cancel(g_vnode_src);
+    dispatch_source_t old = g_vnode_src;
     g_vnode_src = NULL;
+    dispatch_source_cancel(old);
+    dispatch_release(old);
   }
 
-  int fd = open(g_plist_path, O_EVTONLY);
+  int fd = open(g_plist_path, O_EVTONLY | O_CLOEXEC);
   if (fd < 0) {
     schedule_rewatch();
     return;
@@ -158,6 +182,12 @@ int main(void) {
     return 1;
   }
 
+  g_sync_queue = dispatch_queue_create("com.dotfile.appearance-watch.sync", DISPATCH_QUEUE_SERIAL);
+  if (!g_sync_queue) {
+    fprintf(stderr, "appearance-watch: failed to create sync queue\n");
+    return 1;
+  }
+
   dispatch_source_t sigterm_src = watch_signal(SIGTERM);
   dispatch_source_t sigint_src = watch_signal(SIGINT);
 
@@ -194,10 +224,15 @@ int main(void) {
   CFRunLoopRun();
 
   if (g_vnode_src) {
-    dispatch_source_cancel(g_vnode_src);
+    dispatch_source_t old = g_vnode_src;
     g_vnode_src = NULL;
+    dispatch_source_cancel(old);
+    dispatch_release(old);
   }
   dispatch_source_cancel(sigterm_src);
+  dispatch_release(sigterm_src);
   dispatch_source_cancel(sigint_src);
+  dispatch_release(sigint_src);
+  dispatch_release(g_sync_queue);
   return 0;
 }
