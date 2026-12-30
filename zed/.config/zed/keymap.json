@@ -1,7 +1,7 @@
 // Zed keymap, aligned with the Neovim leader and pane bindings.
 [
   {
-    "context": "EmptyPane || SharedScreen || vim_operator == none && !VimWaiting && vim_mode != insert ",
+    "context": "EmptyPane || SharedScreen",
     "bindings": {
       "space space": "file_finder::Toggle",
       "space /": "pane::DeploySearch",
@@ -40,7 +40,7 @@
     "bindings": {
       "ctrl-6": "pane::AlternateFile",
       "shift-k": "editor::Hover",
-      "ctrl-c": ["editor::Cancel", "menu::Cancel"],
+      "ctrl-c": "editor::Cancel",
       "ctrl-h": "workspace::ActivatePaneLeft",
       "ctrl-l": "workspace::ActivatePaneRight",
       "ctrl-k": "workspace::ActivatePaneUp",
@@ -109,12 +109,17 @@
     }
   },
   {
-    "context": "Editor",
+    "context": "Editor && (menu || showing_completions)",
     "bindings": {
-      "ctrl-c": ["workspace::SendKeystrokes", "escape"],
-      "ctrl-[": ["workspace::SendKeystrokes", "escape"],
       "ctrl-j": "menu::SelectNext",
       "ctrl-k": "menu::SelectPrevious"
+    }
+  },
+  {
+    "context": "Editor && vim_mode != normal",
+    "bindings": {
+      "ctrl-c": ["workspace::SendKeystrokes", "escape"],
+      "ctrl-[": ["workspace::SendKeystrokes", "escape"]
     }
   },
   {
