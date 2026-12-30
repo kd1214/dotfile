@@ -13,16 +13,10 @@ PADDINGS=1
 USAGE_GRAPH_WIDTH_PERCENT=50
 USAGE_GRAPH_WIDTH=$(((75 * USAGE_GRAPH_WIDTH_PERCENT + 50) / 100))
 USAGE_GRAPH_COLOR=$MAGENTA
-USAGE_GRAPH_SECONDARY_COLOR=$BLUE
 USAGE_GRAPH_BORDER_COLOR=$GRAPH_BORDER_COLOR
 USAGE_TOP_FONT="$FONT:Bold:10"
 USAGE_PERCENT_FONT="$FONT:Bold:11"
-SHOW_CPU_PROCESS=off
-CPU_TOPPROC_MAX_CHARS=$(((USAGE_GRAPH_WIDTH - 9) / 3))
-((CPU_TOPPROC_MAX_CHARS < 1)) && CPU_TOPPROC_MAX_CHARS=1
-export CPU_TOPPROC_MAX_CHARS
 ACTIVITY_MONITOR_CLICK_SCRIPT="open -a 'Activity Monitor'"
-HELPER=git.felix.helper
 
 bar=(
   height=45
@@ -69,35 +63,18 @@ sketchybar --add event aerospace_workspace_change
 # Clear stale UI toggle state on bar reload.
 rm -f "${HOME}/.cache/sketchybar/zen.on" "${HOME}/.cache/sketchybar/apple-popup.on"
 
-# The helper registers its Mach port only after GPU init, so it has to be up
-# before the graph items subscribe. It is compiled ahead of time.
-HELPER_OK=0
-if [ -x "$CONFIG_DIR/helper/helper" ]; then
-  pkill -f "^$CONFIG_DIR/helper/helper $HELPER$" >/dev/null 2>&1 || true
-  sleep 0.2
-  "$CONFIG_DIR/helper/helper" "$HELPER" >/dev/null 2>&1 &
-  sleep 0.8
-  HELPER_OK=1
-fi
-
 ##### Left #####
 source "$ITEM_DIR/apple.sh"
 source "$ITEM_DIR/front_app.sh"
 source "$ITEM_DIR/mic.sh"
 source "$ITEM_DIR/timer.sh"
 
-##### Center #####
-source "$ITEM_DIR/cliamp.sh"
-
 ##### Right #####
 source "$ITEM_DIR/calendar.sh"
 source "$ITEM_DIR/dnd.sh"
 source "$ITEM_DIR/media_block.sh"
-if [ "$HELPER_OK" = "1" ]; then
-  source "$ITEM_DIR/cpu.sh"
-  source "$ITEM_DIR/ram.sh"
-  source "$ITEM_DIR/gpu.sh"
-fi
+source "$ITEM_DIR/cpu.sh"
+source "$ITEM_DIR/ram.sh"
 source "$ITEM_DIR/disk.sh"
 
 sketchybar --add item toggler left \

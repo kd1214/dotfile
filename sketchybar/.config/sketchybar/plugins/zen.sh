@@ -15,10 +15,7 @@ zen_on() {
              --set timer drawing=off \
              --set disk.graph drawing=off \
              --set disk.top drawing=off \
-             --set disk.percent drawing=off \
-             --set gpu.graph drawing=off \
-             --set gpu.top drawing=off \
-             --set gpu.percent drawing=off
+             --set disk.percent drawing=off
 }
 
 zen_off() {
@@ -29,10 +26,7 @@ zen_off() {
              --set timer drawing=on \
              --set disk.graph drawing=on \
              --set disk.top drawing=on \
-             --set disk.percent drawing=on \
-             --set gpu.graph drawing=on \
-             --set gpu.top drawing=on \
-             --set gpu.percent drawing=on
+             --set disk.percent drawing=on
   "$SCRIPT_DIR/dnd.sh"
 }
 

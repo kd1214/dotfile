@@ -7,11 +7,6 @@ timer=(
   click_script="$PLUGIN_DIR/close_popups.sh timer && sketchybar --set timer popup.drawing=toggle"
 )
 
-stopwatch=(
-  click_script="sketchybar --set timer popup.drawing=toggle ; python3 ${PLUGIN_DIR}/timer.py stopwatch"
-  label="SW Mode"
-)
-
 stop=(
   click_script="sketchybar --set timer popup.drawing=toggle ; python3 ${PLUGIN_DIR}/timer.py stop"
   label="Stop"
@@ -30,11 +25,6 @@ workflow_pomodoro=(
 workflow_deep=(
   click_script="sketchybar --set timer popup.drawing=toggle ; python3 ${PLUGIN_DIR}/timer.py workflow deep"
   label="🧠 Deep 52+17"
-)
-
-workflow_sitstand=(
-  click_script="sketchybar --set timer popup.drawing=toggle ; python3 ${PLUGIN_DIR}/timer.py workflow sitstand"
-  label="🧍 Sit 30+10"
 )
 
 preset0=(
@@ -79,8 +69,6 @@ preset7=(
 
 sketchybar --add item timer left \
   --set timer "${timer[@]}" \
-  --add item timer.stopwatch popup.timer \
-  --set timer.stopwatch "${stopwatch[@]}" \
   --add item timer.stop popup.timer \
   --set timer.stop "${stop[@]}" \
   --add item timer.custom popup.timer \
@@ -89,8 +77,6 @@ sketchybar --add item timer left \
   --set timer.workflow_pomodoro "${workflow_pomodoro[@]}" \
   --add item timer.workflow_deep popup.timer \
   --set timer.workflow_deep "${workflow_deep[@]}" \
-  --add item timer.workflow_sitstand popup.timer \
-  --set timer.workflow_sitstand "${workflow_sitstand[@]}" \
   --add item timer.preset0 popup.timer \
   --set timer.preset0 "${preset0[@]}" \
   --add item timer.preset1 popup.timer \

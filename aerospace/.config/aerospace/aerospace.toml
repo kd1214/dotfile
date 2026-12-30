@@ -11,16 +11,13 @@ after-login-command = []
 
 # AeroSpace 启动后要执行的命令
 # sketchybar: 由登录服务在后台启动，不在这里再拉起一份
-# borders (JankyBorders): 颜色由 bordersrc + sync-border.sh 管理，启动时同步一次
-after-startup-command = [
-  'exec-and-forget "$HOME/.config/borders/sync-border.sh"',
-]
+after-startup-command = []
 
 
-# 当工作区切换时，通知 sketchybar 更新状态栏(高亮显示当前工作区)，并同步单窗口隐藏 border
+# 当工作区切换时，通知 sketchybar 更新状态栏(高亮显示当前工作区)
 # 必须使用绝对路径，否则 AeroSpace 回调时 PATH 可能为空，事件不会触发
 exec-on-workspace-change = ['/bin/bash', '-c',
-    '/opt/homebrew/bin/sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE 2>/dev/null || /usr/local/bin/sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE 2>/dev/null || true; "$HOME/.config/borders/sync-border.sh"'
+    '/opt/homebrew/bin/sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE 2>/dev/null || /usr/local/bin/sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE 2>/dev/null || true'
 ]
 
 # Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
@@ -37,15 +34,9 @@ accordion-padding = 0
 # 'auto' 表示: 宽屏显示器(宽度大于高度)显示为水平方向，高屏显示器(高度大于宽度)显示为垂直方向
 default-root-container-orientation = 'auto'
 
-# Mouse lazily follows any focus (window or workspace); hide border when workspace has <= 1 window
-on-focus-changed = [
-  'move-mouse window-lazy-center',
-  'exec-and-forget "$HOME/.config/borders/sync-border.sh"',
-]
-on-focused-monitor-changed = [
-  'move-mouse monitor-lazy-center',
-  'exec-and-forget "$HOME/.config/borders/sync-border.sh"',
-]
+# Mouse lazily follows any focus (window or workspace)
+on-focus-changed = ['move-mouse window-lazy-center']
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
 # Possible values: (qwerty|dvorak)
 # See https://nikitabobko.github.io/AeroSpace/guide#key-mapping
@@ -133,16 +124,13 @@ on-focused-monitor-changed = [
   alt-shift-semicolon = 'mode service'
   # alt + t 进入 timer 模式: 单键启动/停止计时器
   alt-t = 'mode timer'
-  # alt + shift + t 一键切换深色/浅色主题
-  alt-shift-t = 'exec-and-forget "$HOME/.local/bin/theme-switch" toggle'
 
-# timer 模式: 按完 alt+t 后再按 p/d/w/1-6/s/x, esc 或 enter 返回 main
+# timer 模式: 按完 alt+t 后再按 p/d/1-6/x, esc 或 enter 返回 main
 [mode.timer.binding]
   # 每个绑定执行后自动回 main 模式, 否则裸键会一直劫持系统输入
-  # 工作流: 🍅 番茄 25+5 循环 / 🧠 深度 52+17 循环 / 🧍 久坐 30+10 循环
+  # 工作流: 🍅 番茄 25+5 循环 / 🧠 深度 52+17 循环
   p = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py workflow pomodoro', 'mode main']
   d = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py workflow deep', 'mode main']
-  w = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py workflow sitstand', 'mode main']
   # 单次计时: 1 / 5 / 10 / 25 / 30 / 60 分钟
   1 = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py timer 60', 'mode main']
   2 = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py timer 300', 'mode main']
@@ -150,8 +138,6 @@ on-focused-monitor-changed = [
   4 = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py timer 1500', 'mode main']
   5 = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py timer 1800', 'mode main']
   6 = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py timer 3600', 'mode main']
-  # 秒表
-  s = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py stopwatch', 'mode main']
   # 停止
   x = ['exec-and-forget python3 ~/.config/sketchybar/plugins/timer.py stop', 'mode main']
   esc = 'mode main'
