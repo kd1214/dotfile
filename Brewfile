@@ -43,8 +43,9 @@ cask "nikitabobko/tap/aerospace"
 
 # GUI apps
 # Rex has no cask: download it from https://superlogical.com/rex/download
+cask "alt-tab"
+cask "localsend"
 cask "squirrel-app"
 cask "font-symbols-only-nerd-font" # icon glyphs for eza, starship
-# zed and karabiner-elements are installed outside Homebrew on this machine; kept for fresh installs
-cask "karabiner-elements" unless File.exist?("/Applications/Karabiner-Elements.app")
-cask "zed" unless File.exist?("/Applications/Zed.app")
+cask "karabiner-elements"
+cask "zed"

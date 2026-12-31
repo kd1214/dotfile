@@ -15,9 +15,16 @@ stow:
 brew:
     brew bundle --file=Brewfile
 
-# Show Homebrew packages installed locally but not listed in Brewfile
+# Read-only audit: show local Homebrew formulae/casks missing from Brewfile (never uninstalls)
 brew-drift:
-    brew bundle cleanup --file=Brewfile
+    #!/usr/bin/env bash
+    set -euo pipefail
+    echo "==> Formulae (leaves) not in Brewfile"
+    comm -23 <(brew leaves -r | awk -F/ '{print $NF}' | sort -u) \
+             <(brew bundle list --formula --file=Brewfile | awk -F/ '{print $NF}' | sort -u)
+    echo "==> Casks not in Brewfile"
+    comm -23 <(brew list --cask | awk -F/ '{print $NF}' | sort -u) \
+             <(brew bundle list --cask --file=Brewfile | awk -F/ '{print $NF}' | sort -u)
 
 # Health check: broken symlinks, zsh startup time, and desktop services
 doctor:
